@@ -1,0 +1,13 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "Django REST API for role-separated teacher/student accounts and private learning-material preparation. The application requires PostgreSQL; there is no implicit SQLite configuration. This repository does **not** contain the previously assumed Gemini/RAG/pgvector pipeline; current preparation generators are deterministic and source-extractive, not LLM-powered.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": ""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
