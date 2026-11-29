@@ -61,7 +61,7 @@ describe("FlashcardListPage", () => {
     expect(await screen.findByText("No flashcard decks generated yet")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Study Flashcards" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Search flashcards" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Create Flashcards/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Create (Another|New) Flashcard Deck/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Prepare your first deck/ })).toHaveAttribute(
       "href",
       "/student/prepare?type=flashcard",
@@ -87,7 +87,7 @@ describe("FlashcardListPage", () => {
     expect(await screen.findByText("No flashcard decks prepared yet")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Teaching Flashcards" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Search flashcards" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Create Flashcards/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Create (Another|New) Flashcard Deck/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Prepare your first deck/ })).toHaveAttribute(
       "href",
       "/teacher/prepare?type=flashcard",
@@ -101,7 +101,7 @@ describe("FlashcardListPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Cell structures" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search flashcards" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Create Flashcards/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Create New Flashcard Deck/ })).toHaveAttribute(
       "href",
       "/teacher/prepare?type=flashcard",
     );

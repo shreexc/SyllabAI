@@ -11,6 +11,7 @@ from apps.learning.services.assistant import (
     AssistantProviderError,
     _cosine_similarity,
     embed_texts,
+    generate_reply,
 )
 from apps.learning.services.validation import validate_preparation_output
 
@@ -92,9 +93,41 @@ class AssistantEmbeddingTests(SimpleTestCase):
         with self.assertRaises(AssistantConfigurationError):
             embed_texts(["some text"])
 
+    @override_settings(
+        ASSISTANT_EMBEDDING_API_BASE_URL="https://embeddings.example/v1",
+        ASSISTANT_EMBEDDING_API_KEY="test-key",
+        ASSISTANT_EMBEDDING_MODEL="test-embedding-model",
+        ASSISTANT_LLM_TIMEOUT_SECONDS=5,
+    )
+    @patch("apps.learning.services.assistant.urlopen")
+    def test_embedding_batch_accepts_results_without_index(self, urlopen):
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = json.dumps({
+            "data": [
+                {"embedding": [1, 0]},
+                {"embedding": [0, 1]},
+            ],
+        }).encode()
+        urlopen.return_value = response
+
+        vectors = embed_texts(["first text", "second text"])
+
+        self.assertEqual(vectors, [[1.0, 0.0], [0.0, 1.0]])
+
     def test_cosine_similarity_ranks_aligned_vectors(self):
         self.assertAlmostEqual(_cosine_similarity([1.0, 0.0], [0.8, 0.6]), 0.8)
         self.assertEqual(_cosine_similarity([1.0], [0.0, 1.0]), -1.0)
+
+    @patch("apps.learning.services.assistant.generate_text", side_effect=AssistantProviderError())
+    def test_chat_returns_source_fallback_when_provider_fails(self, _generate_text):
+        chunks = [SimpleNamespace(page_number=3, text="The heart pumps blood through the body.")]
+
+        reply = generate_reply("What does the heart do?", chunks)
+
+        self.assertIn("AI provider is temporarily unavailable", reply)
+        self.assertIn("The heart pumps blood", reply)
 
     @override_settings(ASSISTANT_LLM_API_KEY="test-key", ASSISTANT_LLM_MODEL="test-model")
     @patch("apps.learning.generators.quiz.generate_json")
@@ -171,3 +204,9 @@ class AssistantEmbeddingTests(SimpleTestCase):
         self.assertEqual(result["duration"], 30)
         self.assertEqual(result["scenes"][0]["visual"], "title_card")
         self.assertEqual(result["scenes"][-1]["type"], "summary")
+        first_user_prompt = generate_json.call_args_list[0].args[0][1]["content"]
+        self.assertIn("Create an extraordinary, professionally directed", first_user_prompt)
+        self.assertIn("Topic: Biology", first_user_prompt)
+        self.assertIn("The heart pumps blood through the body.", first_user_prompt)
+        self.assertIn("Target duration: Determine intelligently from the educational content.", first_user_prompt)
+        self.assertIn("Begin production.", first_user_prompt)

@@ -251,6 +251,8 @@ export function AnimationDetailPage({ role, id }: AnimationDetailPageProps) {
         description="Visual step-by-step concepts sequenced directly from verified course materials."
         backHref={`/${role}/animations`}
         backLabel="All Animations"
+        actionHref={`/${role}/prepare?type=animation`}
+        actionLabel="＋ Create New Animation"
       >
         <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
           <DifficultyBadge difficulty={result?.difficulty || "beginner"} />

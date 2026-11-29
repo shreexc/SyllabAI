@@ -73,7 +73,7 @@ describe("AnimationListPage", () => {
     expect(await screen.findByText("No animations generated yet")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Teaching Animations" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Search animations" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Create Animation/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Create (Another|New) Animation/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Prepare your first animation/ })).toHaveAttribute(
       "href",
       "/teacher/prepare?type=animation",
@@ -86,7 +86,7 @@ describe("AnimationListPage", () => {
 
     expect(await screen.findByText("Cardiovascular System — Storyboard")).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search animations" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Create Animation/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Create New Animation/ })).toHaveAttribute(
       "href",
       "/teacher/prepare?type=animation",
     );
@@ -99,7 +99,7 @@ describe("AnimationListPage", () => {
     expect(await screen.findByText("No animations generated yet")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Educational Animations" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox", { name: "Search animations" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Create Animation/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Create (Another|New) Animation/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Prepare your first animation/ })).toHaveAttribute(
       "href",
       "/student/prepare?type=animation",

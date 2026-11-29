@@ -84,6 +84,8 @@ export function QuizDetailPage({ role, id }: QuizDetailPageProps) {
         description="Review quiz details, topics covered, and question formats before beginning."
         backHref={`/${role}/quizzes`}
         backLabel="All Quizzes"
+        actionHref={`/${role}/prepare?type=quiz`}
+        actionLabel="＋ Create New Quiz"
       />
 
       <div style={{ maxWidth: "720px", margin: "0 auto", padding: "36px", border: "1px solid #e5ebe2", borderRadius: "14px", background: "#fffefa", boxShadow: "0 16px 40px #22352508" }}>

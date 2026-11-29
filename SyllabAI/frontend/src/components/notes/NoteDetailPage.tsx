@@ -100,6 +100,8 @@ export function NoteDetailPage({ role, id }: NoteDetailPageProps) {
         description="Grounded summary extracted directly from your study material."
         backHref={`/${role}/notes`}
         backLabel="All Notes"
+        actionHref={`/${role}/prepare?type=short_note`}
+        actionLabel="＋ Create Another Note"
       >
         <button
           type="button"

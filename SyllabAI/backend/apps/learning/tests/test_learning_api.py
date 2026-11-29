@@ -293,6 +293,26 @@ class LearningApiTests(TestCase):
         self.assertEqual(self.client.get(f"/api/v1/learning/student/preparations/{preparation.id}/").status_code, 404)
         self.assertEqual(self.client.post(f"/api/v1/learning/student/preparations/{preparation.id}/cancel/").status_code, 404)
 
+    def test_preparation_delete_is_owner_scoped(self):
+        resource = self.upload_text()
+        preparation = PreparationRequest.objects.create(user=self.teacher, resource=resource, preparation_type="quiz")
+        csrf = self.client.get("/api/v1/auth/csrf/").data["data"]["csrf_token"]
+        self.client.force_authenticate(self.student)
+        denied = self.client.delete(
+            f"/api/v1/learning/student/preparations/{preparation.id}/",
+            HTTP_X_CSRFTOKEN=csrf,
+        )
+        self.assertEqual(denied.status_code, 404)
+        self.assertTrue(PreparationRequest.objects.filter(id=preparation.id).exists())
+
+        self.client.force_authenticate(self.teacher)
+        deleted = self.client.delete(
+            f"/api/v1/learning/teacher/preparations/{preparation.id}/",
+            HTTP_X_CSRFTOKEN=csrf,
+        )
+        self.assertEqual(deleted.status_code, 200)
+        self.assertFalse(PreparationRequest.objects.filter(id=preparation.id).exists())
+
     def test_other_custom_source_grounded_material(self):
         resource = self.upload_text()
         request, queued = create_preparation(

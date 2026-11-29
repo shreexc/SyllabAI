@@ -2,7 +2,7 @@ import re
 from collections.abc import Mapping
 
 from django.conf import settings
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 
 from ..models import LearningResource
 from .base import BasePreparationGenerator
@@ -23,7 +23,10 @@ class QuizGenerator(BasePreparationGenerator):
             and isinstance(requested_types, list)
             and set(requested_types) == {"mcq"}
         ):
-            return self.generate_from_model(resource, options, source)
+            try:
+                return self.generate_from_model(resource, options, source)
+            except APIException:
+                pass
         source_sentences = list(dict.fromkeys(sentences(source)))
         topic = str(options.get("topic", "")).strip().casefold()
         if topic:
@@ -64,7 +67,6 @@ class QuizGenerator(BasePreparationGenerator):
             "difficulty": options.get("difficulty", "medium"),
             "language": options.get("language", "en"),
             "questions": questions,
-            "grounding": "Questions are generated directly from extracted source sentences.",
         })
 
     def generate_from_model(self, resource: LearningResource, options: Mapping[str, object], source: str) -> dict:

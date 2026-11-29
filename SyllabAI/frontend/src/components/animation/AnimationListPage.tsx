@@ -8,7 +8,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SourceBadge } from "@/components/shared/SourceBadge";
-import { listPreparations } from "@/lib/learning-api";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
+import { deletePreparation, listPreparations } from "@/lib/learning-api";
 import type { AnimationContent, PreparationRequest, UserRole } from "@/types/learning";
 
 interface AnimationListPageProps {
@@ -31,6 +32,13 @@ export function AnimationListPage({ role }: AnimationListPageProps) {
     () => listPreparations(role, { type: "animation" }),
     [role],
   );
+
+  const removeAnimation = async (id: string, title: string) => {
+    const confirmed = await confirmAction({ title: `Delete "${title}"?`, description: "This permanently removes the generated animation.", confirmLabel: "Delete animation" });
+    if (!confirmed) return;
+    await deletePreparation(role, id);
+    setAnimations((current) => current.filter((item) => item.id !== id));
+  };
 
   const loadAnimations = async () => {
     setLoading(true);
@@ -85,8 +93,8 @@ export function AnimationListPage({ role }: AnimationListPageProps) {
         eyebrow="ANIMATED VISUAL EXPLANATIONS"
         title={role === "teacher" ? "Teaching Animations" : "Educational Animations"}
         description="Step-by-step animated storyboard lessons and visual process explanations."
-        actionHref={role === "teacher" && animations.length > 0 ? `/${role}/prepare?type=animation` : undefined}
-        actionLabel={role === "teacher" && animations.length > 0 ? "＋ Create Animation" : undefined}
+        actionHref={animations.length > 0 ? `/${role}/prepare?type=animation` : undefined}
+        actionLabel={animations.length > 0 ? "＋ Create New Animation" : undefined}
       />
 
       {animations.length > 0 && (
@@ -188,12 +196,15 @@ export function AnimationListPage({ role }: AnimationListPageProps) {
                     <span style={{ fontSize: "11px", color: "#8a948e" }}>
                       {new Date(anim.created_at).toLocaleDateString()}
                     </span>
-                    <Link
-                      href={`/${role}/animations/${anim.id}`}
-                      style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
-                    >
-                      Watch Animation ↗
-                    </Link>
+                    <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <button type="button" onClick={() => void removeAnimation(anim.id, title)} aria-label={`Delete ${title}`} title="Delete animation" style={{ width: "32px", height: "32px", border: "1px solid #eadfdc", borderRadius: "6px", background: "#fff", color: "#a74c45", cursor: "pointer" }}>🗑</button>
+                      <Link
+                        href={`/${role}/animations/${anim.id}`}
+                        style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
+                      >
+                        Watch Animation ↗
+                      </Link>
+                    </span>
                   </div>
                 </div>
               </div>

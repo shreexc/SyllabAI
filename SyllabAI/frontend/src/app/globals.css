@@ -3991,6 +3991,13 @@ em { color: #4c806b; font-family: var(--serif); font-weight: 400; }
   font: inherit;
 }
 
+.chat-resource-status {
+  margin: -10px 0 0;
+  color: #635b77;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .chat-conversation {
   display: grid;
   width: 100%;
@@ -4125,12 +4132,27 @@ em { color: #4c806b; font-family: var(--serif); font-weight: 400; }
   background: #fff;
 }
 
-.chat-add-icon {
+.chat-upload-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
   flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: #806cf4;
+  cursor: pointer;
+  font-family: var(--font-ui);
   font-size: 26px;
   font-weight: 300;
   line-height: 1;
+}
+
+.chat-upload-button:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .chat-composer input {
@@ -4294,7 +4316,9 @@ em { color: #4c806b; font-family: var(--serif); font-weight: 400; }
     text-align: center;
   }
 
-  .chat-add-icon {
+  .chat-upload-button {
+    width: 28px;
+    height: 28px;
     font-size: 20px;
   }
 

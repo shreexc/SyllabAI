@@ -5,12 +5,16 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import {
   deleteAssistantConversation,
   getAssistantConversation,
+  getResource,
   listAssistantConversations,
   listResources,
   sendAssistantMessage,
+  uploadResource,
 } from "@/lib/learning-api";
 import type { AssistantConversationSummary } from "@/lib/learning-api";
 import type { LearningResource } from "@/types/learning";
+import { getApiErrorDescription } from "@/lib/api";
+import { validateLearningFile } from "@/lib/learning-validation";
 
 const suggestions = [
   {
@@ -65,7 +69,12 @@ function ChatPage({ role }: { role: "teacher" | "student" }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loadingResources, setLoadingResources] = useState(true);
   const [sending, setSending] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const promptInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const selectedResource = resources.find((resource) => resource.id === selectedResourceId);
+  const pollingResourceId = selectedResource?.id;
+  const pollingResourceStatus = selectedResource?.status;
 
   useEffect(() => {
     let active = true;
@@ -73,9 +82,13 @@ function ChatPage({ role }: { role: "teacher" | "student" }) {
       .then(([items, conversations]) => {
         if (!active) return;
         const readyItems = items.filter((item) => item.status === "ready");
-        setResources(readyItems);
+        setResources((current) => {
+          const localResources = current.filter((item) => !readyItems.some((ready) => ready.id === item.id));
+          const localIds = new Set(localResources.map((item) => item.id));
+          return [...localResources, ...readyItems.filter((item) => !localIds.has(item.id))];
+        });
         setHistory(conversations);
-        setSelectedResourceId((current) => readyItems.some((item) => item.id === current) ? current : readyItems[0]?.id ?? "");
+        setSelectedResourceId((current) => current || readyItems[0]?.id || "");
       })
       .catch((loadError: unknown) => {
         if (active) setError(loadError instanceof Error ? loadError.message : "Study materials could not be loaded.");
@@ -88,10 +101,66 @@ function ChatPage({ role }: { role: "teacher" | "student" }) {
     };
   }, [role]);
 
+  useEffect(() => {
+    if (!pollingResourceId || !["uploaded", "processing"].includes(pollingResourceStatus ?? "")) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const latest = await getResource(role, pollingResourceId);
+        if (!active) return;
+        setResources((current) => current.map((item) => item.id === latest.id ? latest : item));
+        if (latest.status === "uploaded" || latest.status === "processing") {
+          timer = setTimeout(() => void poll(), 1000);
+        }
+      } catch (loadError: unknown) {
+        if (!active) return;
+        setError(loadError instanceof Error ? loadError.message : "The uploaded material status could not be checked.");
+        timer = setTimeout(() => void poll(), 3000);
+      }
+    };
+    timer = setTimeout(() => void poll(), 900);
+    return () => { active = false; clearTimeout(timer); };
+  }, [pollingResourceId, pollingResourceStatus, role]);
+
+  const handleUpload = async (file?: File) => {
+    if (!file || uploading) return;
+    const validation = validateLearningFile(file);
+    if (validation) {
+      setError(validation);
+      return;
+    }
+    setError("");
+    setUploading(true);
+    try {
+      const resource = await uploadResource(role, file);
+      setResources((current) => [resource, ...current.filter((item) => item.id !== resource.id)]);
+      setSelectedResourceId(resource.id);
+      setConversationId(null);
+      setMessages([]);
+    } catch (uploadError: unknown) {
+      const detail = getApiErrorDescription(uploadError);
+      setError(detail || (uploadError instanceof Error ? uploadError.message : "The file could not be uploaded."));
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = prompt.trim();
-    if (!message || !selectedResourceId || sending) return;
+    if (!message || sending) return;
+    if (!selectedResource) {
+      setError("Upload a PDF or text file, or choose a study material, before sending a question.");
+      return;
+    }
+    if (selectedResource.status !== "ready") {
+      setError(selectedResource.status === "failed"
+        ? selectedResource.processing_error || "This material could not be read. Upload another file or choose a different material."
+        : "Your material is still being processed. You can send your question as soon as it is ready.");
+      return;
+    }
     setError("");
     setSending(true);
     setMessages((current) => [...current, { role: "user", content: message }]);
@@ -202,9 +271,16 @@ function ChatPage({ role }: { role: "teacher" | "student" }) {
           >
             {loadingResources && <option value="">Loading materials...</option>}
             {!loadingResources && resources.length === 0 && <option value="">No ready materials</option>}
-            {resources.map((resource) => <option key={resource.id} value={resource.id}>{resource.title}</option>)}
+            {resources.map((resource) => <option key={resource.id} value={resource.id}>{resource.title}{resource.status === "ready" ? "" : ` (${resource.status === "failed" ? "could not read" : "processing"})`}</option>)}
           </select>
         </label>
+        {selectedResource && selectedResource.status !== "ready" && (
+          <p className="chat-resource-status" aria-live="polite">
+            {selectedResource.status === "failed"
+              ? selectedResource.processing_error || "This material could not be read. Choose another file."
+              : `Reading ${selectedResource.title}…`}
+          </p>
+        )}
 
         <div className={`chat-conversation${messages.length ? " chat-conversation--active" : ""}`} aria-live="polite">
           {messages.length === 0 ? (
@@ -222,7 +298,24 @@ function ChatPage({ role }: { role: "teacher" | "student" }) {
         </div>
 
         <form className="chat-composer" onSubmit={handleSubmit}>
-          <span className="chat-add-icon" aria-hidden="true">+</span>
+          <button
+            type="button"
+            className="chat-upload-button"
+            aria-label="Upload a study material"
+            title="Upload a PDF, text, or supported study file"
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading || sending}
+          >
+            {uploading ? "…" : "+"}
+          </button>
+          <input
+            ref={fileInput}
+            className="visually-hidden-input"
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,application/pdf,image/png,image/jpeg,image/webp,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            aria-label="Choose a study material to upload"
+            onChange={(event) => void handleUpload(event.target.files?.[0])}
+          />
           <input
             ref={promptInput}
             aria-label="Ask SyllabAI Assistant"
@@ -232,13 +325,13 @@ function ChatPage({ role }: { role: "teacher" | "student" }) {
               setPrompt(event.target.value);
               setError("");
             }}
-            disabled={!selectedResourceId || sending}
+            disabled={sending}
           />
           <button
             type="submit"
             className="chat-send"
             aria-label="Send message"
-            disabled={!prompt.trim() || !selectedResourceId || sending}
+            disabled={!prompt.trim() || sending}
           >
             <svg
               width="18"

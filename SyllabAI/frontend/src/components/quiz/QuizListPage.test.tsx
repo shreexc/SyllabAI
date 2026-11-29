@@ -88,9 +88,6 @@ describe("QuizListPage", () => {
     expect(await screen.findByText("No quizzes created yet")).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "Search quizzes" })).toBeInTheDocument();
     expect(screen.getByRole("status").querySelector("svg")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Create Quiz/ })).toHaveAttribute(
-      "href",
-      "/teacher/prepare?type=quiz",
-    );
+    expect(screen.queryByRole("link", { name: /Create New Quiz/ })).not.toBeInTheDocument();
   });
 });

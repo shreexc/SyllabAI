@@ -130,7 +130,7 @@ EMAIL_HOST_USER = os.environ.get("SMTP_USERNAME", "")
 EMAIL_HOST_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 EMAIL_TIMEOUT = int(os.environ.get("SMTP_TIMEOUT", "15"))
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
-ACCOUNT_OTP_TTL_MINUTES = int(os.environ.get("ACCOUNT_OTP_TTL_MINUTES", "1"))
+ACCOUNT_OTP_TTL_MINUTES = int(os.environ.get("ACCOUNT_OTP_TTL_MINUTES", "5"))
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
@@ -164,6 +164,17 @@ ASSISTANT_LLM_API_BASE_URL = os.environ.get("LLM_API_BASE_URL", "https://api.ope
 ASSISTANT_LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 ASSISTANT_LLM_MODEL = os.environ.get("LLM_MODEL", "")
 ASSISTANT_LLM_TIMEOUT_SECONDS = int(os.environ.get("LLM_TIMEOUT_SECONDS", "30"))
+
+# Provider routing for the ANIMFORGE pipeline. Existing LLM_* values remain the
+# fallback provider and keys; optional provider-specific values need no .env edit.
+GEMINI_API_BASE_URL = os.environ.get("GEMINI_API_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GROQ_API_BASE_URL = os.environ.get("GROQ_API_BASE_URL", ASSISTANT_LLM_API_BASE_URL).rstrip("/")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", ASSISTANT_LLM_API_KEY)
+GROQ_MODEL = os.environ.get("GROQ_MODEL", ASSISTANT_LLM_MODEL)
+GROQ_QWEN_MODEL = os.environ.get("GROQ_QWEN_MODEL", GROQ_MODEL)
+GROQ_FAST_MODEL = os.environ.get("GROQ_FAST_MODEL", GROQ_MODEL)
 ASSISTANT_EMBEDDING_API_BASE_URL = os.environ.get("EMBEDDING_API_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 ASSISTANT_EMBEDDING_API_KEY = os.environ.get("EMBEDDING_API_KEY", "")
 ASSISTANT_EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "")

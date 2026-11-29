@@ -36,7 +36,7 @@ export function PreparationOptions({ type, disabled, onPrepare, onOptionsChange,
       case "short_note": options = { ...common, length, difficulty: noteDifficulty, style: noteStyle }; break;
       case "flashcard": options = { ...common, count, difficulty }; break;
       case "image": options = { image_mode: imageMode, style, labels, aspect_ratio: aspectRatio }; break;
-      case "animation": options = { ...common, duration, difficulty, style, animation_type: "concept_explanation" }; break;
+      case "animation": options = { ...common, duration, difficulty: difficulty === "medium" ? "beginner" : difficulty, style, animation_type: "concept_explanation" }; break;
       case "other": options = { ...common, other_request: otherRequest.trim(), other_format: otherFormat }; break;
     }
     return options;

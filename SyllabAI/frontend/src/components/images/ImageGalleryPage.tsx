@@ -8,7 +8,8 @@ import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SourceBadge } from "@/components/shared/SourceBadge";
 import { API_URL } from "@/lib/constants";
-import { listPreparations } from "@/lib/learning-api";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
+import { deletePreparation, listPreparations } from "@/lib/learning-api";
 import type { ImageContent, PreparationRequest, UserRole } from "@/types/learning";
 
 interface ImageGalleryPageProps {
@@ -21,6 +22,13 @@ export function ImageGalleryPage({ role }: ImageGalleryPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [modeFilter, setModeFilter] = useState("all");
+
+  const removeImage = async (id: string, title: string) => {
+    const confirmed = await confirmAction({ title: `Delete "${title}"?`, description: "This permanently removes the generated visual.", confirmLabel: "Delete visual" });
+    if (!confirmed) return;
+    await deletePreparation(role, id);
+    setImages((current) => current.filter((item) => item.id !== id));
+  };
 
   const loadImages = async () => {
     setLoading(true);
@@ -180,12 +188,15 @@ export function ImageGalleryPage({ role }: ImageGalleryPageProps) {
                     <span style={{ fontSize: "11px", color: "#8a948e" }}>
                       {new Date(img.created_at).toLocaleDateString()}
                     </span>
-                    <Link
-                      href={`/${role}/images/${img.id}`}
-                      style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
-                    >
-                      View Image ↗
-                    </Link>
+                    <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <button type="button" onClick={() => void removeImage(img.id, title)} aria-label={`Delete ${title}`} title="Delete image" style={{ width: "32px", height: "32px", border: "1px solid #eadfdc", borderRadius: "6px", background: "#fff", color: "#a74c45", cursor: "pointer" }}>🗑</button>
+                      <Link
+                        href={`/${role}/images/${img.id}`}
+                        style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
+                      >
+                        View Image ↗
+                      </Link>
+                    </span>
                   </div>
                 </div>
               </div>

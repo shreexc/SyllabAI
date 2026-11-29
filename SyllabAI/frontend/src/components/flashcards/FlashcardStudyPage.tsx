@@ -118,6 +118,8 @@ export function FlashcardStudyPage({ role, id }: FlashcardStudyPageProps) {
         description="Tap card to flip between prompt and source explanation. Rate your recall to track mastery."
         backHref={`/${role}/flashcards`}
         backLabel="All Decks"
+        actionHref={`/${role}/prepare?type=flashcard`}
+        actionLabel="＋ Create Another Deck"
       />
 
       {/* Progress stats bar */}

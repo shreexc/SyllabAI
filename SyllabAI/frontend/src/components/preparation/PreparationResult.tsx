@@ -84,13 +84,18 @@ export function PreparationResult({ preparation, role }: { preparation: Preparat
       {preparation.preparation_type === "animation" && <AnimationResult result={result} />}
       {preparation.preparation_type === "other" && <OtherResult result={result} />}
       <p className="result-grounding">{text(result.grounding)}</p>
-      {dedicatedHref && (
-        <div style={{ marginTop: "16px", paddingTop: "14px", borderTop: "1px solid #edf1ea", display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ marginTop: "16px", paddingTop: "14px", borderTop: "1px solid #edf1ea", display: "flex", justifyContent: "flex-end", gap: "14px", flexWrap: "wrap" }}>
+        {dedicatedHref && (
           <Link href={dedicatedHref} style={{ fontSize: "13px", fontWeight: 600, color: "#32735f", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}>
             Open Dedicated Learning Experience ↗
           </Link>
-        </div>
-      )}
+        )}
+        {role && (
+          <Link href={`/${role}/prepare?type=${preparation.preparation_type}`} className="preparation-action preparation-action--compact" style={{ textDecoration: "none" }}>
+            Create Another {preparation.preparation_type === "short_note" ? "Short Note" : preparation.preparation_type.replace("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} ↗
+          </Link>
+        )}
+      </div>
     </section>
   );
 }

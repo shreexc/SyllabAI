@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { FileUpload } from "@/components/preparation/FileUpload";
 import { OutputTypeSelector } from "@/components/preparation/OutputTypeSelector";
 import { PreparationOptions } from "@/components/preparation/PreparationOptions";
@@ -13,11 +14,25 @@ import type { PreparationApi, PreparationOptions as Options, PreparationType } f
 export function PreparationWorkspace({ workflow }: { workflow: PreparationApi }) {
   const { role, selectedResource, preparations } = workflow;
   const [optionsByType, setOptionsByType] = useState<Partial<Record<PreparationType, Options>>>({});
+  const searchParams = useSearchParams();
+  const requestedType = searchParams.get("type") as PreparationType | null;
+  const supportedTypes: PreparationType[] = ["quiz", "short_note", "flashcard", "image", "animation", "other"];
+  const fixedType = requestedType && supportedTypes.includes(requestedType) ? requestedType : null;
+  const autoPreparedResource = useRef<string | null>(null);
+  const preparePreparation = workflow.prepare;
+  const isLoadingPreparation = workflow.loadingPreparation;
   const roleName = role === "teacher" ? "teaching" : "learning";
   const processingResource = selectedResource?.status === "processing" || selectedResource?.status === "uploaded";
   const hasActiveJobs = preparations.some((item) => item.status === "pending" || item.status === "processing");
   const otherRequestIsValid = !workflow.preparationTypes.includes("other")
     || Boolean(optionsByType.other?.other_request && optionsByType.other.other_request.trim().length >= 5);
+
+  useEffect(() => {
+    if (!fixedType || !selectedResource || selectedResource.status !== "ready" || preparations.length > 0) return;
+    if (isLoadingPreparation || autoPreparedResource.current === selectedResource.id) return;
+    autoPreparedResource.current = selectedResource.id;
+    void preparePreparation({}, [fixedType]);
+  }, [fixedType, preparations.length, selectedResource, isLoadingPreparation, preparePreparation]);
 
   return (
     <main className={`preparation-page preparation-page--${role}`}>
@@ -41,8 +56,8 @@ export function PreparationWorkspace({ workflow }: { workflow: PreparationApi })
         {processingResource && <div className="processing-card" aria-live="polite"><span className="eyebrow">SOURCE PROCESSING</span><h2>Reading your resource…</h2><p>Text extraction is running in the background. You can choose what to prepare once it is ready.</p><div className="preparation-progress-track"><span className="preparation-progress-indeterminate" /></div></div>}
         {selectedResource.status === "failed" && <div className="resource-processing-error" role="alert"><strong>We couldn’t read this resource.</strong><p>{selectedResource.processing_error || "Check that the file is readable and try uploading it again."}</p><button type="button" className="text-action" onClick={workflow.reset}>Choose another resource</button></div>}
         {selectedResource.status === "ready" && <>
-          <OutputTypeSelector value={workflow.preparationTypes} onChange={workflow.setPreparationTypes} />
-          {workflow.preparationTypes.length > 0 && <div className="preparation-multi-options">
+          {!fixedType && <OutputTypeSelector value={workflow.preparationTypes} onChange={workflow.setPreparationTypes} />}
+          {!fixedType && workflow.preparationTypes.length > 0 && <div className="preparation-multi-options">
             <div className="preparation-options-heading"><span className="eyebrow">CONFIGURE EACH OUTPUT</span><h3>{workflow.preparationTypes.length} output{workflow.preparationTypes.length === 1 ? "" : "s"} selected</h3></div>
             {workflow.preparationTypes.map((type) => <PreparationOptions key={type} type={type} disabled={workflow.loadingPreparation} onPrepare={async () => undefined} showSubmit={false} onOptionsChange={(options) => setOptionsByType((current) => ({ ...current, [type]: options }))} />)}
             <button type="button" className="preparation-action preparation-submit" disabled={workflow.loadingPreparation || !otherRequestIsValid} onClick={() => void workflow.prepare(optionsByType)}>{workflow.loadingPreparation ? "Starting selected outputs…" : `Prepare ${workflow.preparationTypes.length} selected output${workflow.preparationTypes.length === 1 ? "" : "s"}`}<span>✦</span></button>
@@ -59,7 +74,7 @@ export function PreparationWorkspace({ workflow }: { workflow: PreparationApi })
         </article>)}
       </section>}
       {workflow.error && <p className="preparation-inline-error" role="alert">{workflow.error}</p>}
-      <footer className="preparation-page-footer"><span>Search works before choosing an output. Select one or more outputs after choosing your resource.</span><span>Files stay private to your account.</span></footer>
+      <footer className="preparation-page-footer"><span>{fixedType ? "The selected resource is generating only this preparation type." : "Search works before choosing an output. Select one or more outputs after choosing your resource."}</span><span>Files stay private to your account.</span></footer>
     </main>
   );
 }

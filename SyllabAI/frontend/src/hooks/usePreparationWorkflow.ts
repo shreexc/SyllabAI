@@ -140,7 +140,7 @@ export function usePreparationWorkflow(role: UserRole): PreparationApi {
   }, []);
 
   useEffect(() => {
-    if (!selectedResourceId || selectedResourceStatus !== "processing") return;
+    if (!selectedResourceId || !["uploaded", "processing"].includes(selectedResourceStatus ?? "")) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
@@ -150,7 +150,7 @@ export function usePreparationWorkflow(role: UserRole): PreparationApi {
         setSelectedResource(resource);
         if (resource.status === "ready") toast.success("Resource ready", { description: "Choose your options and prepare your material." });
         if (resource.status === "failed") toast.error(resource.processing_error || "We couldn’t read this resource.");
-        if (resource.status === "processing") timer = setTimeout(() => void poll(), 1600);
+        if (resource.status === "uploaded" || resource.status === "processing") timer = setTimeout(() => void poll(), 900);
       } catch (caught) {
         if (active) {
           reportError(caught);

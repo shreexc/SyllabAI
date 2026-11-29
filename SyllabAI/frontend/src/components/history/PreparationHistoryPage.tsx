@@ -5,8 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PreparationResult } from "@/components/preparation/PreparationResult";
 import { ProcessingStatus } from "@/components/preparation/ProcessingStatus";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
 import { ApiRequestError } from "@/lib/api";
-import { cancelPreparation, listPreparations } from "@/lib/learning-api";
+import { cancelPreparation, deletePreparation, listPreparations } from "@/lib/learning-api";
 import { ROUTES } from "@/lib/constants";
 import type { PreparationRequest, PreparationStatus, PreparationType, UserRole } from "@/types/learning";
 
@@ -122,10 +123,11 @@ interface SharedHistoryViewProps {
   prepare: string;
   onRetry: () => void;
   onCancel: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
 }
 
 function SharedHistoryView({
-  role, items, loading, error, typeFilter, onTypeFilterChange, prepare, onRetry, onCancel,
+  role, items, loading, error, typeFilter, onTypeFilterChange, prepare, onRetry, onCancel, onDelete,
 }: SharedHistoryViewProps) {
   const [dateFilter, setDateFilter] = useState<HistoryDateFilter>("all");
   const [monthFilter, setMonthFilter] = useState("all");
@@ -189,6 +191,9 @@ function SharedHistoryView({
           <span className="eyebrow">{eyebrow}</span>
           <h1>{heading}</h1>
         </div>
+        <Link href={prepare} className="page-primary-action" style={{ textDecoration: "none", whiteSpace: "nowrap" }}>
+          ＋ Create Learning Material <span>↗</span>
+        </Link>
       </section>
 
       {/* ── Type filter pills ── */}
@@ -325,7 +330,10 @@ function SharedHistoryView({
                       <div className="history-student-item-details">
                         <div className="history-student-detail-head">
                           <span>{typeNames[item.preparation_type]}</span>
-                          <span>{statusNames[item.status]} · {relativeDate(item.created_at)}</span>
+                          <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                            {statusNames[item.status]} · {relativeDate(item.created_at)}
+                            <button type="button" onClick={() => void onDelete(item.id)} aria-label={`Delete ${typeNames[item.preparation_type]} preparation`} title="Delete preparation" style={{ width: "30px", height: "30px", border: "1px solid #eadfdc", borderRadius: "6px", background: "#fff", color: "#a74c45", cursor: "pointer" }}>🗑</button>
+                          </span>
                         </div>
                         {item.status === "completed" && (
                           <>
@@ -399,6 +407,18 @@ export function PreparationHistoryPage({ role }: { role: UserRole }) {
     return () => clearInterval(interval);
   }, [items, load]);
 
+  const deleteJob = async (id: string) => {
+    const confirmed = await confirmAction({ title: "Delete this generated preparation?", description: "This permanently removes it from history.", confirmLabel: "Delete preparation" });
+    if (!confirmed) return;
+    try {
+      await deletePreparation(role, id);
+      setItems((current) => current.filter((item) => item.id !== id));
+      toast.success("Preparation deleted");
+    } catch (caught) {
+      toast.error("Could not delete preparation", { description: errorText(caught) });
+    }
+  };
+
   const cancelJob = async (id: string) => {
     try {
       const updated = await cancelPreparation(role, id);
@@ -420,6 +440,7 @@ export function PreparationHistoryPage({ role }: { role: UserRole }) {
       prepare={prepare}
       onRetry={() => void load()}
       onCancel={cancelJob}
+      onDelete={deleteJob}
     />
   );
 }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
 import React, { useState } from "react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 
@@ -13,11 +14,11 @@ export function SyllabAIHomePage() {
 
   const userName = user?.first_name
     ? `${user.first_name} ${user.last_name || ""}`.trim()
-    : "Namrata Lamichhane";
-  const firstName = user?.first_name || "Namrata";
+    : "USER";
+  const firstName = user?.first_name || "USER";
   const initials = user?.first_name && user?.last_name
     ? `${user.first_name[0]}${user.last_name[0]}`.toUpperCase()
-    : "NL";
+    : "US";
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -253,10 +254,9 @@ export function SyllabAIHomePage() {
             <button
               type="button"
               onClick={() => {
-                const confirmed = window.confirm("Are you sure you want to sign out?");
-                if (confirmed) {
-                  router.push("/login");
-                }
+                void confirmAction({ title: "Sign out of SyllabAI?", description: "You can sign back in at any time.", confirmLabel: "Sign out", destructive: false }).then((confirmed) => {
+                  if (confirmed) router.push("/login");
+                });
               }}
               className="home-sidebar-action flex items-center gap-3.5 rounded-[10px] px-2 py-1.5 text-left text-[16px] font-medium text-[#5A5565] transition-colors hover:text-[#7665F5]"
             >

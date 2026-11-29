@@ -257,6 +257,14 @@ class PreparationDetailView(LearningView):
         preparation = get_owned_preparation(request.user, preparation_id)
         return success_response("Preparation status loaded.", {"preparation": PreparationRequestSerializer(preparation).data})
 
+    @extend_schema(summary="Delete an owned preparation", responses={200: OpenApiResponse(description="Preparation deleted.")})
+    def delete(self, request, preparation_id: UUID):
+        enforce_csrf(request)
+        preparation = get_owned_preparation(request.user, preparation_id)
+        preparation_id_text = str(preparation.id)
+        preparation.delete()
+        return success_response("Preparation deleted.", {"preparation_id": preparation_id_text})
+
 
 class PreparationCancelView(LearningView):
     @extend_schema(

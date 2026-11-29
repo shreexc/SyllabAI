@@ -125,6 +125,8 @@ class PreparationCreateSerializer(serializers.Serializer):
             if "labels" in options and not isinstance(options["labels"], bool):
                 errors["labels"] = ["Must be a boolean."]
         elif kind == "animation":
+            if options.get("difficulty") == "medium":
+                options["difficulty"] = "beginner"
             duration = options.get("duration", 90)
             if isinstance(duration, bool) or not isinstance(duration, int) or not 10 <= duration <= settings.LEARNING_MAX_ANIMATION_SECONDS:
                 errors["duration"] = [f"Must be an integer from 10 to {settings.LEARNING_MAX_ANIMATION_SECONDS} seconds."]

@@ -8,7 +8,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SourceBadge } from "@/components/shared/SourceBadge";
-import { listPreparations } from "@/lib/learning-api";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
+import { deletePreparation, listPreparations } from "@/lib/learning-api";
 import type { PreparationRequest, QuizContent, UserRole } from "@/types/learning";
 
 interface QuizListPageProps {
@@ -22,6 +23,13 @@ export function QuizListPage({ role }: QuizListPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
   const fetchQuizzes = useCallback(() => listPreparations(role, { type: "quiz" }), [role]);
+
+  const removeQuiz = async (id: string) => {
+    const confirmed = await confirmAction({ title: "Delete this quiz?", description: "This permanently removes the generated quiz from your account.", confirmLabel: "Delete quiz" });
+    if (!confirmed) return;
+    await deletePreparation(role, id);
+    setQuizzes((current) => current.filter((item) => item.id !== id));
+  };
 
   const loadQuizzes = async () => {
     setLoading(true);
@@ -79,6 +87,8 @@ export function QuizListPage({ role }: QuizListPageProps) {
         eyebrow="PRACTICE & ASSESSMENT"
         title={role === "teacher" ? "Teaching Quizzes" : "Practice Quizzes"}
         description="Source grounded comprehension questions with instant feedback and explanations."
+        actionHref={quizzes.length > 0 ? `/${role}/prepare?type=quiz` : undefined}
+        actionLabel={quizzes.length > 0 ? "＋ Create New Quiz" : undefined}
       />
 
       {!loading && !error && (role === "teacher" || quizzes.length > 0) && (
@@ -176,12 +186,15 @@ export function QuizListPage({ role }: QuizListPageProps) {
                   <span className="quiz-card-date">
                     {new Date(quiz.created_at).toLocaleDateString()}
                   </span>
-                  <Link
-                    href={role === "student" ? `/student/quizzes/${quiz.id}` : `/teacher/quizzes/${quiz.id}`}
-                    className="quiz-card-link"
-                  >
-                    {role === "student" ? "Start Quiz ↗" : "View Quiz ↗"}
-                  </Link>
+                  <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <button type="button" onClick={() => void removeQuiz(quiz.id)} aria-label={`Delete ${title}`} title="Delete quiz" style={{ width: "32px", height: "32px", border: "1px solid #eadfdc", borderRadius: "6px", background: "#fff", color: "#a74c45", cursor: "pointer" }}>🗑</button>
+                    <Link
+                      href={role === "student" ? `/student/quizzes/${quiz.id}` : `/teacher/quizzes/${quiz.id}`}
+                      className="quiz-card-link"
+                    >
+                      {role === "student" ? "Start Quiz ↗" : "View Quiz ↗"}
+                    </Link>
+                  </span>
                 </div>
               </article>
             );

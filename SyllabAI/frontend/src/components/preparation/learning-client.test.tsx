@@ -36,6 +36,13 @@ describe("learning preparation controls", () => {
     expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ count: 10, difficulty: "medium", question_types: ["mcq", "true_false"], language: "en" }));
   });
 
+  it("submits a valid beginner difficulty by default for animations", () => {
+    const onPrepare = vi.fn();
+    render(<PreparationOptions type="animation" disabled={false} onPrepare={onPrepare} />);
+    fireEvent.click(screen.getByRole("button", { name: /Prepare my material/ }));
+    expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ duration: 90, difficulty: "beginner", style: "educational", animation_type: "concept_explanation", language: "en" }));
+  });
+
   it("validates extensions, MIME and upload size before sending", () => {
     expect(validateLearningFile(new File(["notes"], "notes.txt", { type: "text/plain" }))).toBeNull();
     expect(validateLearningFile(new File(["data"], "fake.pdf", { type: "text/plain" }))).toMatch(/valid PDF/);

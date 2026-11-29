@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
 import type { UserRole } from "@/types/learning";
 
 interface AppSidebarProps {
@@ -254,11 +255,12 @@ export function AppSidebar({ role, onSignOut, isOpen = false, onClose }: AppSide
           <button
             type="button"
             onClick={() => {
-              const confirmed = window.confirm("Are you sure you want to sign out?");
-              if (confirmed) {
-                if (onClose) onClose();
-                onSignOut();
-              }
+              void confirmAction({ title: "Sign out of SyllabAI?", description: "You can sign back in at any time.", confirmLabel: "Sign out", destructive: false }).then((confirmed) => {
+                if (confirmed) {
+                  if (onClose) onClose();
+                  onSignOut();
+                }
+              });
             }}
             className="flex items-center gap-3.5 rounded-[10px] px-2 py-1.5 text-left text-[16px] font-medium text-[#756A6A] transition-colors hover:text-[#756A6A]"
           >

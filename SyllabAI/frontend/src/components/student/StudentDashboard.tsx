@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 export function StudentDashboard() {
   const { user } = useCurrentUser();
-  const firstName = user?.first_name || "Namrata";
+  const firstName = user?.first_name || "USER";
   const animationsCount = 0;
   const quizzesCount = 0;
   const flashcardsCount = 0;

@@ -246,6 +246,8 @@ export function QuizAttemptPage({ id }: QuizAttemptPageProps) {
         title={String(quiz.result?.title || quiz.resource?.title || "Quiz Attempt")}
         backHref={`/student/quizzes/${quiz.id}`}
         backLabel="Exit Quiz"
+        actionHref={`/student/prepare?type=quiz`}
+        actionLabel="＋ Create New Quiz"
       >
         <span style={{ fontSize: "13px", color: "#627067", fontFamily: "monospace", fontWeight: 600 }}>
           ⏱ {formatTimer(timerSeconds)}

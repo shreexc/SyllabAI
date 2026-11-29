@@ -8,7 +8,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SourceBadge } from "@/components/shared/SourceBadge";
-import { listPreparations } from "@/lib/learning-api";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
+import { deletePreparation, listPreparations } from "@/lib/learning-api";
 import type { FlashcardContent, PreparationRequest, UserRole } from "@/types/learning";
 
 interface FlashcardListPageProps {
@@ -22,6 +23,13 @@ export function FlashcardListPage({ role }: FlashcardListPageProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
   const fetchDecks = useCallback(() => listPreparations(role, { type: "flashcard" }), [role]);
+
+  const removeDeck = async (id: string, title: string) => {
+    const confirmed = await confirmAction({ title: `Delete "${title}"?`, description: "This permanently removes the flashcard deck.", confirmLabel: "Delete deck" });
+    if (!confirmed) return;
+    await deletePreparation(role, id);
+    setDecks((current) => current.filter((item) => item.id !== id));
+  };
 
   const loadDecks = async () => {
     setLoading(true);
@@ -76,8 +84,8 @@ export function FlashcardListPage({ role }: FlashcardListPageProps) {
         eyebrow="ACTIVE RECALL STUDY DECKS"
         title={role === "teacher" ? "Teaching Flashcards" : "Study Flashcards"}
         description="Prompt and reveal flashcard decks derived from your uploaded documents to boost memory retention."
-        actionHref={role === "teacher" && decks.length > 0 ? `/${role}/prepare?type=flashcard` : undefined}
-        actionLabel={role === "teacher" && decks.length > 0 ? "＋ Create Flashcards" : undefined}
+        actionHref={decks.length > 0 ? `/${role}/prepare?type=flashcard` : undefined}
+        actionLabel={decks.length > 0 ? "＋ Create New Flashcard Deck" : undefined}
       />
 
       {decks.length > 0 && (
@@ -199,12 +207,15 @@ export function FlashcardListPage({ role }: FlashcardListPageProps) {
                   <span style={{ fontSize: "11px", color: "#8a948e" }}>
                     {new Date(deck.created_at).toLocaleDateString()}
                   </span>
-                  <Link
-                    href={`/${role}/flashcards/${deck.id}`}
-                    style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
-                  >
-                    Study Deck ↗
-                  </Link>
+                  <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <button type="button" onClick={() => void removeDeck(deck.id, title)} aria-label={`Delete ${title}`} title="Delete flashcards" style={{ width: "32px", height: "32px", border: "1px solid #eadfdc", borderRadius: "6px", background: "#fff", color: "#a74c45", cursor: "pointer" }}>🗑</button>
+                    <Link
+                      href={`/${role}/flashcards/${deck.id}`}
+                      style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
+                    >
+                      Study Deck ↗
+                    </Link>
+                  </span>
                 </div>
               </div>
             );

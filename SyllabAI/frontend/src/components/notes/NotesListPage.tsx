@@ -7,7 +7,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SourceBadge } from "@/components/shared/SourceBadge";
-import { listPreparations } from "@/lib/learning-api";
+import { confirmAction } from "@/components/shared/ConfirmActionToast";
+import { deletePreparation, listPreparations } from "@/lib/learning-api";
 import type { NoteContent, PreparationRequest, UserRole } from "@/types/learning";
 
 interface NotesListPageProps {
@@ -25,6 +26,13 @@ export function NotesListPage({ role }: NotesListPageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const removeNote = async (id: string, title: string) => {
+    const confirmed = await confirmAction({ title: `Delete "${title}"?`, description: "This permanently removes these generated notes.", confirmLabel: "Delete notes" });
+    if (!confirmed) return;
+    await deletePreparation(role, id);
+    setNotes((current) => current.filter((item) => item.id !== id));
+  };
 
   const loadNotes = async () => {
     setLoading(true);
@@ -152,12 +160,15 @@ export function NotesListPage({ role }: NotesListPageProps) {
                   <span style={{ fontSize: "11px", color: "#8a948e" }}>
                     {result?.key_points?.length ? `${result.key_points.length} key points` : "Ready"}
                   </span>
-                  <Link
-                    href={`/${role}/notes/${note.id}`}
-                    style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
-                  >
-                    Open Notes ↗
-                  </Link>
+                  <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <button type="button" onClick={() => void removeNote(note.id, title)} aria-label={`Delete ${title}`} title="Delete notes" style={{ width: "32px", height: "32px", border: "1px solid #eadfdc", borderRadius: "6px", background: "#fff", color: "#a74c45", cursor: "pointer" }}>🗑</button>
+                    <Link
+                      href={`/${role}/notes/${note.id}`}
+                      style={{ fontSize: "12px", color: "#32735f", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "4px" }}
+                    >
+                      Open Notes ↗
+                    </Link>
+                  </span>
                 </div>
               </div>
             );

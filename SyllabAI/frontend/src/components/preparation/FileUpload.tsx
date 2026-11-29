@@ -45,7 +45,7 @@ export function FileUpload({ loading, onUpload }: { loading: boolean; onUpload: 
         disabled={loading}
       >
         <span className="resource-upload-icon">↑</span>
-        <strong>{loading ? "Uploading privately…" : "Upload a learning resource"}</strong>
+        <strong>{loading ? "Uploading…" : "Upload a learning resource"}</strong>
         <span>Drop a file here or browse your device</span>
         <small>PDF · PNG · JPG · WEBP · TXT · DOCX · up to 20 MB</small>
       </button>

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 from docx import Document
 from pypdf import PdfReader
+from rest_framework.exceptions import APIException
 
 from ..models import LearningChunk, LearningResource
 from .assistant import embed_texts, embeddings_configured
@@ -83,7 +84,10 @@ def process_resource(resource_id: str) -> None:
         chunks = [(chunk, page_number) for page_text, page_number in pages for chunk in split_text(page_text)]
         if len(chunks) > 1500:
             raise ValueError("Document is too large after text extraction.")
-        vectors = embed_texts([chunk for chunk, _ in chunks]) if chunks and embeddings_configured() else [[] for _ in chunks]
+        try:
+            vectors = embed_texts([chunk for chunk, _ in chunks]) if chunks and embeddings_configured() else [[] for _ in chunks]
+        except APIException:
+            vectors = [[] for _ in chunks]
         LearningChunk.objects.filter(resource=resource, resource_version=resource.resource_version).delete()
         LearningChunk.objects.bulk_create([
             LearningChunk(

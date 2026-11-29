@@ -95,6 +95,8 @@ export function ImageDetailPage({ role, id }: ImageDetailPageProps) {
         description="Inspect diagrams, illustrations, and figures generated from your course documents."
         backHref={`/${role}/images`}
         backLabel="All Images"
+        actionHref={`/${role}/prepare?type=image`}
+        actionLabel="＋ Create Another Image"
       >
         {imageSrc && (
           <a

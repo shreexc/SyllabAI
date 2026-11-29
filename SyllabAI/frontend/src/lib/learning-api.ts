@@ -60,6 +60,10 @@ export async function cancelPreparation(role: "teacher" | "student", id: string)
   return data.preparation;
 }
 
+export async function deletePreparation(role: "teacher" | "student", id: string): Promise<void> {
+  await api.delete<{ preparation_id: string }>(rolePath(role, `preparations/${id}/`));
+}
+
 export async function getDashboard(role: "teacher" | "student"): Promise<DashboardData> {
   return await api.get<DashboardData>(`/api/v1/${role}/dashboard/`);
 }
