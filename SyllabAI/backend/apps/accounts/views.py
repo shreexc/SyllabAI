@@ -15,8 +15,18 @@ from apps.common.utils import success_response
 from .authentication import CookieJWTAuthentication
 from .permissions import IsStudent, IsTeacher
 from .csrf import enforce_csrf
-from .serializers import EmptySerializer, LoginSerializer, ProfileSerializer, RegistrationSerializer, UserSerializer
-from .services import authenticate_user, create_token_pair
+from .models import AccountEmailOTP, User
+from .serializers import (
+    EmailCodeSerializer,
+    EmailSerializer,
+    EmptySerializer,
+    LoginSerializer,
+    PasswordResetSerializer,
+    ProfileSerializer,
+    RegistrationSerializer,
+    UserSerializer,
+)
+from .services import EmailDeliveryError, authenticate_user, create_token_pair, send_account_otp, verify_account_otp
 
 
 def set_auth_cookies(response, access_token: str, refresh_token: str | None = None, role: str | None = None):
@@ -98,9 +108,16 @@ class RegistrationView(AuthThrottleMixin, APIView):
         serializer = RegistrationSerializer(data=request.data, context={"role": self.role})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        access, refresh = create_token_pair(user)
-        response = success_response("Registration successful.", {"user": UserSerializer(user).data}, status.HTTP_201_CREATED)
-        return set_auth_cookies(response, access, refresh, user.role)
+        try:
+            send_account_otp(user, AccountEmailOTP.Purpose.EMAIL_VERIFICATION)
+        except EmailDeliveryError:
+            user.delete()
+            raise
+        return success_response(
+            "Registration successful. Check your email for the verification code.",
+            {"user": UserSerializer(user).data},
+            status.HTTP_201_CREATED,
+        )
 
 
 class TeacherRegistrationView(RegistrationView):
@@ -139,6 +156,64 @@ class TeacherLoginView(RoleLoginView):
 
 class StudentLoginView(RoleLoginView):
     role = "student"
+
+
+class EmailVerificationView(AuthThrottleMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = EmailCodeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email__iexact=serializer.validated_data["email"].strip()).first()
+        if user is None or user.is_active:
+            raise ValidationError({"code": ["The code is invalid or expired."]})
+        verify_account_otp(user, AccountEmailOTP.Purpose.EMAIL_VERIFICATION, serializer.validated_data["code"])
+        user.is_active = True
+        user.save(update_fields=("is_active",))
+        return success_response("Email verified successfully.")
+
+
+class ResendVerificationEmailView(AuthThrottleMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = EmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email__iexact=serializer.validated_data["email"].strip()).first()
+        if user is not None and not user.is_active:
+            send_account_otp(user, AccountEmailOTP.Purpose.EMAIL_VERIFICATION)
+        return success_response("If the account needs verification, a code has been sent.")
+
+
+class ForgotPasswordView(AuthThrottleMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = EmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email__iexact=serializer.validated_data["email"].strip(), is_active=True).first()
+        if user is not None:
+            send_account_otp(user, AccountEmailOTP.Purpose.PASSWORD_RESET)
+        return success_response("If the account exists, a reset code has been sent.")
+
+
+class ResetPasswordView(AuthThrottleMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = PasswordResetSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email__iexact=serializer.validated_data["email"].strip(), is_active=True).first()
+        if user is None:
+            raise ValidationError({"code": ["The code is invalid or expired."]})
+        verify_account_otp(user, AccountEmailOTP.Purpose.PASSWORD_RESET, serializer.validated_data["code"])
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=("password",))
+        return success_response("Password reset successfully.")
 
 
 class LogoutView(APIView):

@@ -17,6 +17,24 @@ function VerifyEmailForm() {
 
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  async function resendCode() {
+    setResending(true);
+    try {
+      await api.post("/api/v1/auth/email/resend/", { email });
+      toast.success("Check your email", {
+        description: "If the account needs verification, a new code has been sent.",
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not resend the code.",
+        { description: getApiErrorDescription(error) }
+      );
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,6 +101,14 @@ function VerifyEmailForm() {
           >
             {loading ? "Verifying…" : "Verify email"}
             <span>↗</span>
+          </button>
+          <button
+            className="auth-recovery-submit"
+            type="button"
+            disabled={resending || !email}
+            onClick={resendCode}
+          >
+            {resending ? "Sending…" : "Resend code"}
           </button>
       </form>
     </AccountRecoveryFrame>

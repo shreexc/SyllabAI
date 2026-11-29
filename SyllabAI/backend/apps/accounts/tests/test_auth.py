@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 import json
+import re
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 from apps.accounts.services import create_token_pair
@@ -8,6 +10,12 @@ from apps.accounts.services import create_token_pair
 User = get_user_model()
 
 
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    EMAIL_HOST_USER="sender@example.com",
+    EMAIL_HOST_PASSWORD="test-password",
+    DEFAULT_FROM_EMAIL="SyllabAI <sender@example.com>",
+)
 class AuthFlowTests(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -47,8 +55,55 @@ class AuthFlowTests(TestCase):
         self.assertEqual(response.status_code, 201)
         user = User.objects.get(email="teacher@example.com")
         self.assertEqual(user.role, User.Role.TEACHER)
-        self.assertTrue(response.cookies["access_token"]["httponly"])
+        self.assertFalse(user.is_active)
+        self.assertNotIn("access_token", response.cookies)
+        self.assertEqual(len(mail.outbox), 1)
         self.assertNotIn("password", response.data["data"]["user"])
+
+    def test_email_verification_activates_account(self):
+        self.client.post("/api/v1/auth/student/register/", self.student_payload, format="json")
+        code = re.search(r"\b(\d{6})\b", mail.outbox[0].body).group(1)
+        response = self.client.post(
+            "/api/v1/auth/email/verify/",
+            {"email": self.student_payload["email"], "code": code},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(User.objects.get(email=self.student_payload["email"]).is_active)
+
+    def test_forgot_password_sends_code_and_reset_changes_password(self):
+        user = User.objects.create_user(
+            email="recover@example.com",
+            password="OriginalPass123!",
+            first_name="Rae",
+            last_name="Recover",
+            role="student",
+        )
+        request_response = self.client.post(
+            "/api/v1/auth/password/forgot/",
+            {"email": user.email},
+            format="json",
+        )
+        self.assertEqual(request_response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        code = re.search(r"\b(\d{6})\b", mail.outbox[0].body).group(1)
+        reset_response = self.client.post(
+            "/api/v1/auth/password/reset/",
+            {"email": user.email, "code": code, "new_password": "NewSecurePass123!"},
+            format="json",
+        )
+        self.assertEqual(reset_response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("NewSecurePass123!"))
+
+    def test_forgot_password_does_not_disclose_unknown_email(self):
+        response = self.client.post(
+            "/api/v1/auth/password/forgot/",
+            {"email": "unknown@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_student_registration_assigns_role_despite_role_override(self):
         response = self.client.post(

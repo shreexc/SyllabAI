@@ -15,6 +15,10 @@ from .views import (
     TeacherProfileView,
     TeacherRegistrationView,
     CurrentUserView,
+    EmailVerificationView,
+    ForgotPasswordView,
+    ResendVerificationEmailView,
+    ResetPasswordView,
 )
 
 app_name = "accounts"
@@ -23,6 +27,10 @@ urlpatterns = [
     path("auth/csrf/", CsrfTokenView.as_view(), name="csrf"),
     path("auth/teacher/register/", TeacherRegistrationView.as_view(), name="teacher-register"),
     path("auth/student/register/", StudentRegistrationView.as_view(), name="student-register"),
+    path("auth/email/verify/", EmailVerificationView.as_view(), name="email-verify"),
+    path("auth/email/resend/", ResendVerificationEmailView.as_view(), name="email-resend"),
+    path("auth/password/forgot/", ForgotPasswordView.as_view(), name="password-forgot"),
+    path("auth/password/reset/", ResetPasswordView.as_view(), name="password-reset"),
     path("auth/teacher/login/", TeacherLoginView.as_view(), name="teacher-login"),
     path("auth/student/login/", StudentLoginView.as_view(), name="student-login"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
