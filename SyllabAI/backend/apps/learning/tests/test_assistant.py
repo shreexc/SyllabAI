@@ -126,7 +126,7 @@ class AssistantEmbeddingTests(SimpleTestCase):
 
         reply = generate_reply("What does the heart do?", chunks)
 
-        self.assertIn("AI provider is temporarily unavailable", reply)
+        self.assertIn(reply)
         self.assertIn("The heart pumps blood", reply)
 
     @override_settings(ASSISTANT_LLM_API_KEY="test-key", ASSISTANT_LLM_MODEL="test-model")

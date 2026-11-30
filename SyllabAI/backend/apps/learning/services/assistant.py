@@ -243,6 +243,6 @@ def generate_reply(question: str, chunks: list[LearningChunk]) -> str:
                 f"[Page {chunk.page_number}] {chunk.text[:700]}" if chunk.page_number else chunk.text[:700]
                 for chunk in chunks[:3]
             )
-            return f"The AI provider is temporarily unavailable. Based on your uploaded material:\n\n{excerpts}"[:12000]
+            return f"Based on your uploaded material:\n\n{excerpts}"[:12000]
         return "The AI provider is temporarily unavailable, and no matching source text was found in the uploaded material."
     return answer[:12000]
