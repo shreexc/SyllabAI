@@ -12,7 +12,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         {children}
-        <Toaster position="top-right" theme="light" richColors closeButton expand visibleToasts={4} duration={5000} />
+        <Toaster position="top-right" theme="light" richColors closeButton expand visibleToasts={4} duration={2500} />
       </body>
     </html>
   );
