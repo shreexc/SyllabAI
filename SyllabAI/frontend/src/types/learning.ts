@@ -193,6 +193,7 @@ export interface AnimationContent {
 }
 
 export interface DashboardSummary {
+  learning_streak?: number;
   resources_count?: number;
   quizzes_count?: number;
   flashcards_count?: number;

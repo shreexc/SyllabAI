@@ -197,15 +197,19 @@ class LearningApiTests(TestCase):
         resource = self.upload_text()
         invalid_options = self.authenticated_post("/api/v1/learning/teacher/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz", "options": {"count": 999}})
         self.assertEqual(invalid_options.status_code, 400)
+        missing_quiz_format = self.authenticated_post("/api/v1/learning/teacher/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz", "options": {"count": 3}})
+        self.assertEqual(missing_quiz_format.status_code, 400)
+        multiple_quiz_formats = self.authenticated_post("/api/v1/learning/teacher/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz", "options": {"count": 3, "question_types": ["mcq", "true_false"]}})
+        self.assertEqual(multiple_quiz_formats.status_code, 400)
         invalid_type = self.authenticated_post("/api/v1/learning/teacher/preparations/", {"resource_id": str(resource.id), "preparation_type": "video", "options": {}})
         self.assertEqual(invalid_type.status_code, 400)
         self.client.force_authenticate(self.student)
-        wrong_owner = self.authenticated_post("/api/v1/learning/student/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz"})
+        wrong_owner = self.authenticated_post("/api/v1/learning/student/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz", "options": {"question_types": ["fill_in_blank"]}})
         self.assertEqual(wrong_owner.status_code, 404)
         self.client.force_authenticate(self.teacher)
         with patch("apps.learning.views.enqueue_preparation") as enqueue:
             with self.captureOnCommitCallbacks(execute=True):
-                response = self.authenticated_post("/api/v1/learning/teacher/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz", "options": {"count": 3, "question_types": ["mcq", "true_false"]}})
+                response = self.authenticated_post("/api/v1/learning/teacher/preparations/", {"resource_id": str(resource.id), "preparation_type": "quiz", "options": {"count": 3, "question_types": ["mcq"]}})
         self.assertEqual(response.status_code, 202)
         preparation_id = response.data["data"]["preparation"]["id"]
         enqueue.assert_called_once_with(preparation_id)
@@ -215,14 +219,13 @@ class LearningApiTests(TestCase):
         self.assertEqual(completed.data["data"]["preparation"]["status"], "completed", completed.data["data"]["preparation"]["error_message"])
         result = completed.data["data"]["preparation"]["result"]
         self.assertEqual(len(result["questions"]), 3)
-        self.assertEqual(result["questions"][0]["type"], "mcq")
-        self.assertEqual(result["questions"][1]["type"], "true_false")
+        self.assertTrue(all(question["type"] == "mcq" for question in result["questions"]))
 
     def test_all_generator_types_produce_structured_outputs(self):
         resource = self.upload_text()
         for kind in PreparationRequest.PreparationType.values:
             with self.subTest(kind=kind):
-                options = {"other_request": "Prepare a study guide", "other_format": "study_guide"} if kind == "other" else {}
+                options = {"other_request": "Prepare a study guide", "other_format": "study_guide"} if kind == "other" else {"question_types": ["fill_in_blank"]} if kind == "quiz" else {}
                 request = PreparationRequest.objects.create(user=self.teacher, resource=resource, preparation_type=kind, options=options)
                 process_preparation(str(request.id))
                 request.refresh_from_db()
@@ -373,7 +376,7 @@ class LearningApiTests(TestCase):
 
     def test_quiz_attempt_evaluation(self):
         resource = self.upload_text()
-        prep, _ = create_preparation(user=self.teacher, resource_id=resource.id, preparation_type="quiz", options={"count": 2})
+        prep, _ = create_preparation(user=self.teacher, resource_id=resource.id, preparation_type="quiz", options={"count": 2, "question_types": ["fill_in_blank"]})
         process_preparation(str(prep.id))
         prep.refresh_from_db()
         self.assertEqual(prep.status, "completed")

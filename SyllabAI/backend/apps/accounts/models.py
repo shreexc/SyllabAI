@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 
@@ -31,6 +32,17 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self) -> str:
         return self.email
+
+
+class LoginActivity(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="login_activity")
+    login_date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "login_date"), name="unique_user_login_date"),
+        ]
+        ordering = ["-login_date"]
 
 
 class AccountEmailOTP(models.Model):

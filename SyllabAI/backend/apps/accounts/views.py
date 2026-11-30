@@ -146,6 +146,9 @@ class RoleLoginView(AuthThrottleMixin, APIView):
         serializer.is_valid(raise_exception=True)
         user = authenticate_user(expected_role=self.role, **serializer.validated_data)
         access, refresh = create_token_pair(user)
+        from django.utils import timezone
+        from apps.accounts.models import LoginActivity
+        LoginActivity.objects.get_or_create(user=user, login_date=timezone.localdate())
         response = success_response("Login successful.", {"user": UserSerializer(user).data})
         return set_auth_cookies(response, access, refresh, user.role)
 
@@ -380,16 +383,28 @@ class StudentDashboardView(DashboardView):
     role = "student"
 
     def get(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.accounts.models import LoginActivity
         from apps.learning.models import LearningResource, PreparationRequest
         from apps.learning.serializers import LearningResourceSerializer, PreparationRequestSerializer
 
         resources = LearningResource.objects.filter(owner=request.user)
         preparations = PreparationRequest.objects.filter(user=request.user)
+        login_dates = set(LoginActivity.objects.filter(user=request.user).values_list("login_date", flat=True))
+        today = timezone.localdate()
+        streak = 0
+        streak_date = today if today in login_dates else today - timedelta(days=1)
+        while streak_date in login_dates:
+            streak += 1
+            streak_date -= timedelta(days=1)
+
         summary = {
-            "notes_count": preparations.filter(preparation_type="short_note", status="completed").count(),
-            "quizzes_count": preparations.filter(preparation_type="quiz", status="completed").count(),
-            "flashcards_count": preparations.filter(preparation_type="flashcard", status="completed").count(),
-            "animations_count": preparations.filter(preparation_type="animation", status="completed").count(),
+            "learning_streak": streak,
+            "notes_count": preparations.filter(preparation_type="short_note").count(),
+            "quizzes_count": preparations.filter(preparation_type="quiz").count(),
+            "flashcards_count": preparations.filter(preparation_type="flashcard").count(),
+            "animations_count": preparations.filter(preparation_type="animation").count(),
             "images_count": preparations.filter(preparation_type="image", status="completed").count(),
             "recent_materials": LearningResourceSerializer(resources.order_by("-created_at")[:5], many=True, context={"request": request}).data,
             "recent_activity": PreparationRequestSerializer(preparations.select_related("resource").order_by("-created_at")[:5], many=True, context={"request": request}).data,

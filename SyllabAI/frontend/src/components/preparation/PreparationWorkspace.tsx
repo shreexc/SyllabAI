@@ -26,9 +26,11 @@ export function PreparationWorkspace({ workflow }: { workflow: PreparationApi })
   const hasActiveJobs = preparations.some((item) => item.status === "pending" || item.status === "processing");
   const otherRequestIsValid = !workflow.preparationTypes.includes("other")
     || Boolean(optionsByType.other?.other_request && optionsByType.other.other_request.trim().length >= 5);
+  const quizFormatIsSelected = !workflow.preparationTypes.includes("quiz")
+    || Boolean(optionsByType.quiz?.question_types?.length);
 
   useEffect(() => {
-    if (!fixedType || !selectedResource || selectedResource.status !== "ready" || preparations.length > 0) return;
+    if (!fixedType || fixedType === "quiz" || !selectedResource || selectedResource.status !== "ready" || preparations.length > 0) return;
     if (isLoadingPreparation || autoPreparedResource.current === selectedResource.id) return;
     autoPreparedResource.current = selectedResource.id;
     void preparePreparation({}, [fixedType]);
@@ -56,11 +58,12 @@ export function PreparationWorkspace({ workflow }: { workflow: PreparationApi })
         {processingResource && <div className="processing-card" aria-live="polite"><span className="eyebrow">SOURCE PROCESSING</span><h2>Reading your resource…</h2><p>Text extraction is running in the background. You can choose what to prepare once it is ready.</p><div className="preparation-progress-track"><span className="preparation-progress-indeterminate" /></div></div>}
         {selectedResource.status === "failed" && <div className="resource-processing-error" role="alert"><strong>We couldn’t read this resource.</strong><p>{selectedResource.processing_error || "Check that the file is readable and try uploading it again."}</p><button type="button" className="text-action" onClick={workflow.reset}>Choose another resource</button></div>}
         {selectedResource.status === "ready" && <>
+          {fixedType === "quiz" && <PreparationOptions type="quiz" disabled={workflow.loadingPreparation} onPrepare={(options) => workflow.prepare({ quiz: options }, ["quiz"])} />}
           {!fixedType && <OutputTypeSelector value={workflow.preparationTypes} onChange={workflow.setPreparationTypes} />}
           {!fixedType && workflow.preparationTypes.length > 0 && <div className="preparation-multi-options">
             <div className="preparation-options-heading"><span className="eyebrow">CONFIGURE EACH OUTPUT</span><h3>{workflow.preparationTypes.length} output{workflow.preparationTypes.length === 1 ? "" : "s"} selected</h3></div>
             {workflow.preparationTypes.map((type) => <PreparationOptions key={type} type={type} disabled={workflow.loadingPreparation} onPrepare={async () => undefined} showSubmit={false} onOptionsChange={(options) => setOptionsByType((current) => ({ ...current, [type]: options }))} />)}
-            <button type="button" className="preparation-action preparation-submit" disabled={workflow.loadingPreparation || !otherRequestIsValid} onClick={() => void workflow.prepare(optionsByType)}>{workflow.loadingPreparation ? "Starting selected outputs…" : `Prepare ${workflow.preparationTypes.length} selected output${workflow.preparationTypes.length === 1 ? "" : "s"}`}<span>✦</span></button>
+            <button type="button" className="preparation-action preparation-submit" disabled={workflow.loadingPreparation || !otherRequestIsValid || !quizFormatIsSelected} onClick={() => void workflow.prepare(optionsByType)}>{workflow.loadingPreparation ? "Starting selected outputs…" : `Prepare ${workflow.preparationTypes.length} selected output${workflow.preparationTypes.length === 1 ? "" : "s"}`}<span>✦</span></button>
           </div>}
         </>}
       </section>}

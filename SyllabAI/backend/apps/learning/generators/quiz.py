@@ -8,20 +8,35 @@ from ..models import LearningResource
 from .base import BasePreparationGenerator
 from ..services.assistant import generate_json
 
+QUIZ_STOP_WORDS = frozenset({
+    "about", "after", "an", "and", "are", "as", "at", "before", "by", "for", "from",
+    "in", "into", "is", "of", "on", "or", "the", "through", "to", "with",
+})
+
 
 def sentences(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", text) if len(part.strip()) >= 35]
 
 
 class QuizGenerator(BasePreparationGenerator):
+    version = "quiz-extractive-2"
+    prompt_version = "quiz-format-selection-2"
+
     def generate(self, resource: LearningResource, options: Mapping[str, object]) -> dict:
         source = self.require_source_text(resource)
-        requested_types = options.get("question_types", [])
+        requested_types = options.get("question_types")
+        valid_types = {"mcq", "true_false", "fill_in_blank"}
+        if (
+            not isinstance(requested_types, list)
+            or len(requested_types) != 1
+            or not isinstance(requested_types[0], str)
+            or requested_types[0] not in valid_types
+        ):
+            raise ValidationError("Choose exactly one quiz format: mcq, true_false, or fill_in_blank.")
         if (
             settings.ASSISTANT_LLM_API_KEY
             and settings.ASSISTANT_LLM_MODEL
-            and isinstance(requested_types, list)
-            and set(requested_types) == {"mcq"}
+            and requested_types[0] == "mcq"
         ):
             try:
                 return self.generate_from_model(resource, options, source)
@@ -32,14 +47,22 @@ class QuizGenerator(BasePreparationGenerator):
         if topic:
             source_sentences = [sentence for sentence in source_sentences if topic in sentence.casefold()]
         count = min(int(options.get("count", 10)), len(source_sentences))
-        question_types = options.get("question_types", ["fill_in_blank"])
-        other_terms = list(dict.fromkeys(re.findall(r"\b[A-Z][a-zA-Z-]{3,}\b", source)))
+        question_type = requested_types[0]
+        source_terms = []
+        seen_terms = set()
+        for term in re.findall(r"\b[A-Za-z][a-zA-Z-]{3,}\b", source):
+            normalized_term = term.casefold()
+            if normalized_term not in seen_terms:
+                seen_terms.add(normalized_term)
+                source_terms.append(term)
         questions = []
         for index, sentence in enumerate(source_sentences[:count]):
-            words = re.findall(r"\b[A-Z][a-zA-Z-]{3,}\b", sentence)
-            key = words[-1] if words else next((word for word in sentence.split() if len(word) > 7), "this concept")
+            sentence_terms = re.findall(r"\b[A-Za-z][a-zA-Z-]{3,}\b", sentence)
+            answer_terms = [term for term in sentence_terms if term.casefold() not in QUIZ_STOP_WORDS]
+            key = max(answer_terms, key=len, default="")
+            if not key:
+                raise ValidationError("The source does not contain a usable answer for this quiz format.")
             prompt = sentence.replace(key, "_____", 1)
-            question_type = question_types[index % len(question_types)]
             question = {
                 "id": index + 1,
                 "type": question_type,
@@ -51,13 +74,12 @@ class QuizGenerator(BasePreparationGenerator):
                 question["question"] = f"True or false: {sentence}"
                 question["answer"] = "true"
             elif question_type == "mcq":
-                choices = [key, *[term for term in other_terms if term.casefold() != key.casefold()][:3]]
-                if len(choices) >= 2:
-                    question["question"] = f"Which term completes this statement? {prompt}"
-                    question["choices"] = choices
-                else:
-                    question["type"] = "fill_in_blank"
-                    question["question"] = f"Complete the statement: {prompt}"
+                distractors = [term for term in source_terms if term.casefold() != key.casefold()]
+                choices = [key, *distractors[:3]]
+                if len(choices) != 4:
+                    raise ValidationError("The source does not contain enough distinct terms for four-option multiple choice.")
+                question["question"] = f"Which term completes this statement? {prompt}"
+                question["choices"] = choices
             else:
                 question["question"] = f"Complete the statement: {prompt}"
             questions.append(question)

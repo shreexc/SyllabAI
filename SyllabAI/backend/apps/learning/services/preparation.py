@@ -18,13 +18,14 @@ from .validation import validate_preparation_output
 
 
 def cache_key_for(resource: LearningResource, preparation_type: str, options: dict) -> str:
+    generator = generator_for(preparation_type)
     value = {
         "resource_id": str(resource.id),
         "resource_version": resource.resource_version,
         "preparation_type": preparation_type,
         "options": options,
-        "generator": "extractive-1",
-        "prompt": "source-extractive-1",
+        "generator": generator.version,
+        "prompt": generator.prompt_version,
     }
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 

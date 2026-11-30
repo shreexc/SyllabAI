@@ -19,7 +19,8 @@ export function PreparationOptions({ type, disabled, onPrepare, onOptionsChange,
   const [length, setLength] = useState<"short" | "medium" | "long">("medium");
   const [style, setStyle] = useState("educational");
   const [language, setLanguage] = useState("en");
-  const [questionTypes, setQuestionTypes] = useState<Array<"mcq" | "true_false" | "fill_in_blank">>(["mcq", "true_false"]);
+  const [quizFormat, setQuizFormat] = useState<"mcq" | "true_false" | "fill_in_blank" | null>(null);
+  const questionTypes: Array<"mcq" | "true_false" | "fill_in_blank"> = quizFormat ? [quizFormat] : [];
   const [topic, setTopic] = useState("");
   const [imageMode, setImageMode] = useState<Options["image_mode"]>("diagram");
   const [aspectRatio, setAspectRatio] = useState<Options["aspect_ratio"]>("16:9");
@@ -46,16 +47,14 @@ export function PreparationOptions({ type, disabled, onPrepare, onOptionsChange,
     onOptionsChange?.(buildOptions());
   // The callback is a parent state setter and stable throughout this form's life.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, count, duration, difficulty, noteDifficulty, length, style, language, questionTypes, topic, imageMode, aspectRatio, labels, noteStyle, otherRequest, otherFormat]);
+  }, [type, count, duration, difficulty, noteDifficulty, length, style, language, quizFormat, topic, imageMode, aspectRatio, labels, noteStyle, otherRequest, otherFormat]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (type === "quiz" && !quizFormat) return;
     void onPrepare(buildOptions());
   }
 
-  function toggleQuestionType(value: "mcq" | "true_false" | "fill_in_blank") {
-    setQuestionTypes((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
-  }
 
   return (
     <form className="preparation-options" onSubmit={submit}>
@@ -77,8 +76,12 @@ export function PreparationOptions({ type, disabled, onPrepare, onOptionsChange,
         {type === "quiz" && <label className="preparation-field"><span>Topic / section (optional)</span><input value={topic} onChange={(event) => setTopic(event.target.value)} maxLength={160} placeholder="e.g. cardiac cycle" /></label>}
         <label className="preparation-field"><span>Language</span><input value={language} onChange={(event) => setLanguage(event.target.value)} maxLength={12} placeholder="en" /></label>
       </div>
-      {type === "quiz" && <fieldset className="question-type-fieldset"><legend>Question types</legend>{(["mcq", "true_false", "fill_in_blank"] as const).map((item) => <label key={item}><input type="checkbox" checked={questionTypes.includes(item)} onChange={() => toggleQuestionType(item)} />{item === "mcq" ? "Multiple choice" : item === "true_false" ? "True / false" : "Fill in the blank"}</label>)}</fieldset>}
-      {showSubmit && <button className="preparation-action preparation-submit" type="submit" disabled={disabled}>{disabled ? "Starting…" : "Prepare my material"}<span>✦</span></button>}
+      {type === "quiz" && <fieldset className="question-type-fieldset"><legend>Choose a quiz format</legend>{([
+        ["mcq", "Multiple choice"],
+        ["true_false", "True / false"],
+        ["fill_in_blank", "Fill in the blank"],
+      ] as const).map(([value, label]) => <label key={value}><input type="radio" name="quiz-format" value={value} checked={quizFormat === value} onChange={() => setQuizFormat(value)} />{label}</label>)}</fieldset>}
+      {showSubmit && <button className="preparation-action preparation-submit" type="submit" disabled={disabled || (type === "quiz" && !quizFormat)}>{disabled ? "Starting…" : type === "quiz" && !quizFormat ? "Choose a quiz format" : "Prepare my material"}<span>✦</span></button>}
       <p className="preparation-cost-note">Generation is source-grounded and bounded. No external AI provider is configured in this environment.</p>
     </form>
   );

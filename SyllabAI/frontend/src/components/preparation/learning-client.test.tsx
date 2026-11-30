@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { FileUpload } from "@/components/preparation/FileUpload";
 import { OutputTypeSelector } from "@/components/preparation/OutputTypeSelector";
 import { PreparationOptions } from "@/components/preparation/PreparationOptions";
+import { PreparationWorkspace } from "@/components/preparation/PreparationWorkspace";
 import { ResourceResults } from "@/components/preparation/ResourceResults";
 import { SearchResource } from "@/components/preparation/SearchResource";
 import { ProcessingStatus } from "@/components/preparation/ProcessingStatus";
@@ -11,6 +12,7 @@ import { validateLearningFile } from "@/lib/learning-validation";
 import type { LearningResource } from "@/types/learning";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("type=quiz") }));
 
 const resource: LearningResource = {
   id: "resource-1", owner_id: "owner-1", title: "The Human Heart", description: "Heart anatomy notes", resource_type: "pdf", source_type: "upload", source_url: "", source_provider: "", license_name: "", mime_type: "application/pdf", file_size: 2048, status: "ready", processing_error: "", resource_version: 1, page_count: 12, chunk_count: 3, preview: "The heart pumps blood.", file_url: null, relevant_pages: [2, 4], created_at: "2026-01-01", updated_at: "2026-01-01",
@@ -29,11 +31,59 @@ describe("learning preparation controls", () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
-  it("submits type-specific options with quiz question formats", () => {
+  it("requires one quiz format before submitting", () => {
     const onPrepare = vi.fn();
     render(<PreparationOptions type="quiz" disabled={false} onPrepare={onPrepare} />);
+    const submit = screen.getByRole("button", { name: /Choose a quiz format/ });
+    expect(submit).toBeDisabled();
+    fireEvent.submit(submit.closest("form")!);
+    expect(onPrepare).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Multiple choice" }));
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ count: 10, difficulty: "medium", question_types: ["mcq"], language: "en" }));
+  });
+
+  it("submits a single fill-in-the-blank quiz format", () => {
+    const onPrepare = vi.fn();
+    render(<PreparationOptions type="quiz" disabled={false} onPrepare={onPrepare} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Fill in the blank" }));
     fireEvent.click(screen.getByRole("button", { name: /Prepare my material/ }));
-    expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ count: 10, difficulty: "medium", question_types: ["mcq", "true_false"], language: "en" }));
+    expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ question_types: ["fill_in_blank"] }));
+  });
+
+  it("waits for a format choice on the dedicated quiz preparation route", () => {
+    const workflow = {
+      role: "teacher" as const,
+      resources: [],
+      selectedResource: resource,
+      preparationTypes: [],
+      preparations: [],
+      query: "",
+      hasSearched: false,
+      loadingSearch: false,
+      loadingUpload: false,
+      loadingPreparation: false,
+      error: null,
+      setQuery: vi.fn(),
+      setPreparationTypes: vi.fn(),
+      search: vi.fn(),
+      upload: vi.fn(),
+      selectResource: vi.fn(),
+      prepare: vi.fn().mockResolvedValue(undefined),
+      cancel: vi.fn(),
+      reset: vi.fn(),
+    };
+
+    render(<PreparationWorkspace workflow={workflow} />);
+    expect(workflow.prepare).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "Multiple choice" }));
+    fireEvent.click(screen.getByRole("button", { name: /Prepare my material/ }));
+
+    expect(workflow.prepare).toHaveBeenCalledWith(
+      expect.objectContaining({ quiz: expect.objectContaining({ question_types: ["mcq"] }) }),
+      ["quiz"],
+    );
   });
 
   it("submits a valid beginner difficulty by default for animations", () => {

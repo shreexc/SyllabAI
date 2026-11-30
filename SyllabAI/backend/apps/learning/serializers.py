@@ -106,12 +106,12 @@ class PreparationCreateSerializer(serializers.Serializer):
         if kind == "quiz":
             count("count", 10, settings.LEARNING_MAX_QUIZ_QUESTIONS)
             choice("difficulty", {"easy", "medium", "hard"}, "medium")
-            types = options.get("question_types", ["fill_in_blank"])
+            types = options.get("question_types")
             valid_types = {"mcq", "true_false", "fill_in_blank"}
-            if not isinstance(types, list) or not types or any(not isinstance(value, str) for value in types) or set(types) - valid_types:
-                errors["question_types"] = ["Choose one or more of mcq, true_false, fill_in_blank."]
+            if not isinstance(types, list) or len(types) != 1 or any(not isinstance(value, str) for value in types) or set(types) - valid_types:
+                errors["question_types"] = ["Choose exactly one of mcq, true_false, fill_in_blank."]
             else:
-                options["question_types"] = list(dict.fromkeys(types))
+                options["question_types"] = types
         elif kind == "short_note":
             choice("length", {"short", "medium", "long"}, "medium")
             choice("difficulty", {"student", "beginner", "intermediate", "advanced"}, "student")

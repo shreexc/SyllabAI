@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase, override_settings
+from rest_framework.exceptions import ValidationError
 
 from apps.learning.generators.animation import AnimationGenerator
 from apps.learning.generators.quiz import QuizGenerator
@@ -126,7 +127,7 @@ class AssistantEmbeddingTests(SimpleTestCase):
 
         reply = generate_reply("What does the heart do?", chunks)
 
-        self.assertIn(reply)
+        self.assertIn("[Page 3]", reply)
         self.assertIn("The heart pumps blood", reply)
 
     @override_settings(ASSISTANT_LLM_API_KEY="test-key", ASSISTANT_LLM_MODEL="test-model")
@@ -156,16 +157,47 @@ class AssistantEmbeddingTests(SimpleTestCase):
 
     @override_settings(ASSISTANT_LLM_API_KEY="test-key", ASSISTANT_LLM_MODEL="test-model")
     @patch("apps.learning.generators.quiz.generate_json")
-    def test_mixed_quiz_types_keep_the_foundation_generator(self, generate_json):
+    def test_quiz_generator_rejects_multiple_selected_formats(self, generate_json):
         source = "The human heart pumps blood through the circulatory system."
 
-        result = QuizGenerator().generate(
-            fake_resource(source),
-            {"count": 1, "difficulty": "medium", "question_types": ["mcq", "true_false"]},
-        )
+        with self.assertRaises(ValidationError):
+            QuizGenerator().generate(
+                fake_resource(source),
+                {"count": 1, "difficulty": "medium", "question_types": ["mcq", "true_false"]},
+            )
 
         generate_json.assert_not_called()
-        self.assertIn(result["grounding"], "Questions are generated directly from extracted source sentences.")
+
+    def test_selected_quiz_formats_create_matching_question_types(self):
+        source = "The human heart pumps blood through the circulatory system."
+
+        mcq = QuizGenerator().generate(
+            fake_resource(source),
+            {"count": 1, "difficulty": "medium", "question_types": ["mcq"]},
+        )
+        fill_in_blank = QuizGenerator().generate(
+            fake_resource(source),
+            {"count": 1, "difficulty": "medium", "question_types": ["fill_in_blank"]},
+        )
+        true_false = QuizGenerator().generate(
+            fake_resource(source),
+            {"count": 1, "difficulty": "medium", "question_types": ["true_false"]},
+        )
+
+        self.assertEqual(mcq["questions"][0]["type"], "mcq")
+        self.assertEqual(len(mcq["questions"][0]["choices"]), 4)
+        self.assertIn(mcq["questions"][0]["answer"], mcq["questions"][0]["choices"])
+        self.assertEqual(fill_in_blank["questions"][0]["type"], "fill_in_blank")
+        self.assertEqual(true_false["questions"][0]["type"], "true_false")
+
+    def test_mcq_does_not_change_format_when_source_has_no_distractors(self):
+        source = "aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa."
+
+        with self.assertRaises(ValidationError):
+            QuizGenerator().generate(
+                fake_resource(source),
+                {"count": 1, "difficulty": "medium", "question_types": ["mcq"]},
+            )
 
     @override_settings(ASSISTANT_LLM_API_KEY="test-key", ASSISTANT_LLM_MODEL="test-model")
     @patch("apps.learning.generators.animation.generate_json")

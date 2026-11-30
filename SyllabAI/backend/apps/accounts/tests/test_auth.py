@@ -1,10 +1,14 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, override_settings
+from django.utils import timezone
 import json
 import re
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
+from apps.accounts.models import LoginActivity
 from apps.accounts.services import create_token_pair
 
 User = get_user_model()
@@ -128,6 +132,31 @@ class AuthFlowTests(TestCase):
         self.assertEqual(self.client.post("/api/v1/auth/teacher/login/", {"email": "student@example.com", "password": self.student_payload["password"]}, format="json").status_code, 403)
         self.assertEqual(self.client.post("/api/v1/auth/student/login/", {"email": "teacher@example.com", "password": self.teacher_payload["password"]}, format="json").status_code, 403)
         self.assertEqual(self.client.post("/api/v1/auth/student/login/", {"email": "student@example.com", "password": "wrong"}, format="json").status_code, 401)
+
+    def test_login_activity_is_unique_per_day_and_dashboard_reports_streak(self):
+        student = User.objects.create_user(
+            email="streak@example.com",
+            password=self.student_payload["password"],
+            first_name="Streak",
+            last_name="Student",
+            role="student",
+        )
+        today = timezone.localdate()
+        LoginActivity.objects.create(user=student, login_date=today - timedelta(days=1))
+        LoginActivity.objects.create(user=student, login_date=today - timedelta(days=2))
+
+        login_payload = {"email": student.email, "password": self.student_payload["password"]}
+        self.assertEqual(self.client.post("/api/v1/auth/student/login/", login_payload, format="json").status_code, 200)
+        self.assertEqual(self.client.post("/api/v1/auth/student/login/", login_payload, format="json").status_code, 200)
+        self.client.force_authenticate(student)
+        dashboard = self.client.get("/api/v1/student/dashboard/")
+
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.data["data"]["summary"]["learning_streak"], 3)
+        self.assertEqual(
+            LoginActivity.objects.filter(user=student, login_date=today).count(),
+            1,
+        )
 
     def test_inactive_user_cannot_login(self):
         User.objects.create_user(email="inactive@example.com", password="StrongTeacherPass123!", first_name="In", last_name="Active", role="teacher", is_active=False)
