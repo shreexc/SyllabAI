@@ -83,7 +83,7 @@ export function confirmAction({
           </div>
         );
       },
-      { duration: 0, dismissible: false, position: "top-center" },
+      { duration: 0, dismissible: false, position: "top-right" },
     );
   });
 }
