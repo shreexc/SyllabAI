@@ -1,15 +1,58 @@
 "use client";
 
 import Image from "next/image";
-import React from "react";
+import Link from "next/link";
+import React, { useEffect, useState } from "react";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingSkeleton } from "@/components/shared/LoadingSkeleton";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getDashboard } from "@/lib/learning-api";
+import type { DashboardSummary } from "@/types/learning";
 
 export function StudentDashboard() {
   const { user } = useCurrentUser();
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDashboardData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getDashboard("student");
+      setSummary(data.summary || {});
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to load dashboard data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    getDashboard("student")
+      .then((data) => {
+        if (active) setSummary(data.summary || {});
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : "Failed to load dashboard data.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) return <LoadingSkeleton type="dashboard" />;
+  if (error) return <ErrorState message={error} onRetry={fetchDashboardData} />;
+
   const firstName = user?.first_name || "USER";
-  const animationsCount = 0;
-  const quizzesCount = 0;
-  const flashcardsCount = 0;
+  const animationsCount = summary?.animations_count ?? 0;
+  const quizzesCount = summary?.quizzes_count ?? 0;
+  const flashcardsCount = summary?.flashcards_count ?? 0;
+  const recentSessions = summary?.recent_activity ?? [];
 
   return (
     <div className="flex flex-col gap-6 font-ui">
@@ -189,17 +232,56 @@ export function StudentDashboard() {
           </h2>
         </div>
 
-        <div
-          className="flex min-h-[180px] flex-col items-center justify-center rounded-[15px] border border-dashed border-[#B3B3B3] bg-white p-8 text-center"
-          role="status"
-        >
-          <h3 className="font-baskervville text-[22px] font-semibold text-[#30285B]">
-            No studies started yet
-          </h3>
-          <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#756A6A]">
-            Your recent learning sessions will appear here when you start studying.
-          </p>
-        </div>
+        {recentSessions.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {recentSessions.map((session) => {
+              const resultTitle = session.result.title;
+              const title = typeof resultTitle === "string"
+                ? resultTitle
+                : session.resource?.title || "Study session";
+              const preparationType = session.preparation_type.replace(/_/g, " ");
+
+              return (
+                <Link
+                  key={session.id}
+                  href={`/preparations/${session.id}`}
+                  className="flex flex-col gap-3 rounded-[15px] border border-[#E5E0F5] bg-white p-5 transition-shadow hover:shadow-[0_4px_14px_rgba(48,40,91,0.08)]"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#7665F5]">
+                      {preparationType}
+                    </span>
+                    <span className="text-[12px] capitalize text-[#756A6A]">
+                      {session.status}
+                    </span>
+                  </div>
+                  <h3 className="font-baskervville text-[21px] font-semibold text-[#30285B]">
+                    {title}
+                  </h3>
+                  <div className="flex items-center justify-between gap-3 text-[13px] text-[#756A6A]">
+                    <span>{session.resource?.title || "Study material"}</span>
+                    <span>{new Date(session.created_at).toLocaleDateString()}</span>
+                  </div>
+                  <span className="text-[13px] font-medium text-[#7665F5]">
+                    Resume studying →
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            className="flex min-h-[180px] flex-col items-center justify-center rounded-[15px] border border-dashed border-[#B3B3B3] bg-white p-8 text-center"
+            role="status"
+          >
+            <h3 className="font-baskervville text-[22px] font-semibold text-[#30285B]">
+              No studies started yet
+            </h3>
+            <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#756A6A]">
+              Your recent learning sessions will appear here when you start studying.
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );
