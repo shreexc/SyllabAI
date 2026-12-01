@@ -86,10 +86,11 @@ def process_preparation(preparation_id: str) -> None:
         svg_markup = result.pop("svg", None)
         animation_specification = None
         if preparation.preparation_type == PreparationRequest.PreparationType.ANIMATION:
-            animation_specification = result
-            rendered_svg = AnimationRenderer().render(animation_specification)
-            image_data = base64.b64encode(rendered_svg).decode("ascii")
-            result["scene_count"] = len(animation_specification["scenes"])
+            if not isinstance(result.get("local_html_url"), str):
+                animation_specification = result
+                rendered_svg = AnimationRenderer().render(animation_specification)
+                image_data = base64.b64encode(rendered_svg).decode("ascii")
+                result["scene_count"] = len(animation_specification["scenes"])
         result_file = None
         if svg_markup is not None:
             if not isinstance(svg_markup, str) or not svg_markup.startswith("<svg"):

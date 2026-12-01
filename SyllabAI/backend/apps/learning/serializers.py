@@ -3,9 +3,31 @@ from pathlib import PurePath
 from django.conf import settings
 from rest_framework import serializers
 
-from .models import AssistantConversation, LearningResource, PreparationRequest
+from .models import AssistantConversation, Classroom, LearningResource, PreparationRequest
 from .services.scanning import scan_upload
 from .services.upload import validate_upload
+
+
+class ClassroomSerializer(serializers.ModelSerializer):
+    teacher_name = serializers.CharField(source="teacher.get_full_name", read_only=True)
+    student_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Classroom
+        fields = ("id", "name", "subject", "class_code", "teacher_name", "student_count", "created_at")
+        read_only_fields = ("id", "class_code", "teacher_name", "student_count", "created_at")
+
+    def get_student_count(self, classroom: Classroom) -> int:
+        return classroom.students.count()
+
+
+class ClassroomCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100, trim_whitespace=True)
+    subject = serializers.CharField(max_length=100, trim_whitespace=True)
+
+
+class ClassroomJoinSerializer(serializers.Serializer):
+    class_code = serializers.RegexField(regex=r"^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$")
 
 
 class LearningResourceSerializer(serializers.ModelSerializer):

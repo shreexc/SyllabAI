@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Optics: How Light Plays Tricks</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1426;color:#fff;font-family:system-ui,"Segoe UI",Arial,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%}
+#stage{flex:1;min-height:0;width:100%}
+#sub{min-height:3.6em;padding:.5em 1em;text-align:center;font-size:clamp(15px,2.5vw,26px);line-height:1.35;background:#000;display:flex;align-items:center;justify-content:center}
+#bar{display:flex;gap:.6em;align-items:center;padding:.4em .8em;background:#101c33;font-size:14px}
+#bar button,#bar select{background:#22355c;color:#fff;border:1px solid #6f88c4;border-radius:6px;padding:.3em .7em;font-size:15px;cursor:pointer}
+#bar button:focus-visible,#bar select:focus-visible,#seek:focus-visible{outline:3px solid #ffd23f}
+#seek{flex:1;min-width:60px;accent-color:#ffd23f}
+#note{font-size:12px;color:#ffd23f}
+.sc{opacity:0}
+text{font-family:system-ui,Arial,sans-serif;font-weight:700;font-size:28px;fill:#fff}
+.lr{stroke-dasharray:1}
+@media(max-width:600px){#bar{font-size:12px;gap:.3em}#bar button,#bar select{padding:.25em .5em;font-size:13px}}
+</style></head><body>
+<div id="app">
+<svg id="stage" viewBox="0 0 1280 720" role="img" aria-label="Animated explanation of optics: reflection, refraction and lenses">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16294f"/><stop offset="1" stop-color="#0b1426"/></linearGradient></defs>
+<rect width="1280" height="720" fill="url(#bg)"/>
+<g id="dust"></g>
+
+<!-- WORLD: ground, Lumi, arm, flashlight (scenes 1-3) -->
+<g id="world" class="sc">
+ <rect y="520" width="1280" height="200" fill="#1c2f55"/><rect y="516" width="1280" height="6" fill="#3b5a9a"/>
+ <g transform="translate(150 520)">
+  <rect x="-30" y="-26" width="24" height="26" fill="#2b4c9b"/><rect x="6" y="-26" width="24" height="26" fill="#2b4c9b"/>
+  <rect x="-34" y="-122" width="68" height="100" rx="22" fill="#ff8a3d"/>
+  <circle cy="-168" r="44" fill="#f5c9a0"/>
+  <path d="M-44 -172a44 44 0 0 1 88 0q-44-26-88 0z" fill="#3b2a20"/>
+  <g class="eye"><circle cx="-14" cy="-166" r="8" fill="#fff"/><circle cx="-11" cy="-165" r="4" fill="#111"/><circle cx="16" cy="-166" r="8" fill="#fff"/><circle cx="19" cy="-165" r="4" fill="#111"/></g>
+  <path d="M-12 -147q14 14 28 0" stroke="#7a3b22" stroke-width="4" fill="none" stroke-linecap="round"/>
+ </g>
+ <line id="arm" x1="180" y1="415" x2="225" y2="448" stroke="#f5c9a0" stroke-width="14" stroke-linecap="round"/>
+ <g id="fl" opacity="0" transform="translate(255 300) rotate(23.3)"><rect x="-62" y="-12" width="58" height="24" rx="5" fill="#9aa7bd"/><rect x="-6" y="-17" width="10" height="34" fill="#ffd23f"/></g>
+</g>
+
+<!-- SCENE 1: the puzzle -->
+<g id="s1" class="sc">
+ <rect x="580" y="470" width="440" height="20" rx="4" fill="#7a5230"/><rect x="620" y="490" width="20" height="30" fill="#5c3b20"/><rect x="960" y="490" width="20" height="30" fill="#5c3b20"/>
+ <path d="M735 320L745 470H855L865 320" fill="#cfe9ff" fill-opacity=".12" stroke="#cfe9ff" stroke-width="5"/>
+ <g id="straw"><line x1="835" y1="290" x2="804" y2="380" stroke="#ff5d73" stroke-width="10"/><line id="sl" x1="804" y1="380" x2="752" y2="440" stroke="#ff5d73" stroke-width="10"/></g>
+ <path d="M739 380L745 470H855L861 380z" fill="#3aa0ff" fill-opacity=".5"/>
+ <g id="q"><circle cx="300" cy="300" r="42" fill="#fff"/><text x="300" y="320" text-anchor="middle" style="fill:#16294f;font-size:56px">?</text></g>
+ <text id="t2" x="885" y="440">In water: looks bent!</text>
+ <text id="t1" x="885" y="200" style="fill:#7dffb0">Out of water: straight</text>
+ <text id="t3" x="640" y="130" text-anchor="middle" style="font-size:36px;fill:#ffd23f">Let’s follow the light…</text>
+</g>
+
+<!-- SCENE 2: reflection -->
+<g id="s2" class="sc">
+ <rect x="560" y="505" width="340" height="14" rx="4" fill="#c9d6ea"/>
+ <text x="730" y="570" text-anchor="middle" style="font-size:24px">mirror</text>
+ <g id="nrm"><line x1="730" y1="505" x2="730" y2="300" stroke="#fff" stroke-width="3" stroke-dasharray="8 8"/><text x="744" y="330" style="font-size:22px">normal</text></g>
+ <line id="r1" x1="255" y1="300" x2="730" y2="505" stroke="#ffd23f" stroke-width="7"/>
+ <line id="r2" x1="730" y1="505" x2="1205" y2="300" stroke="#ffd23f" stroke-width="7"/>
+ <path id="a1" d="M730 415A90 90 0 0 0 647 470" fill="none" stroke="#7dffb0" stroke-width="5"/>
+ <path id="a2" d="M730 415A90 90 0 0 1 813 470" fill="none" stroke="#7dffb0" stroke-width="5"/>
+ <text id="l1" x="640" y="428" text-anchor="end" style="font-size:24px;fill:#7dffb0">angle in</text>
+ <text id="l2" x="820" y="428" style="font-size:24px;fill:#7dffb0">angle out</text>
+ <text id="l3" x="730" y="250" text-anchor="middle" style="font-size:32px;fill:#7dffb0">angle in = angle out</text>
+ <text id="l4" x="730" y="190" text-anchor="middle" style="font-size:48px;fill:#ffd23f">Reflection</text>
+</g>
+
+<!-- SCENE 3: refraction -->
+<g id="s3" class="sc">
+ <rect x="560" y="505" width="440" height="190" fill="#3aa0ff" fill-opacity=".45"/>
+ <path d="M560 440V695H1000V440" fill="none" stroke="#cfe9ff" stroke-width="6"/>
+ <text x="900" y="470" style="font-size:24px">air</text><text x="900" y="545" style="font-size:24px">water</text>
+ <line id="n3" x1="730" y1="400" x2="730" y2="690" stroke="#fff" stroke-width="3" stroke-dasharray="8 8"/><text id="n3t" x="742" y="425" style="font-size:22px">normal</text>
+ <line id="d3" x1="730" y1="505" x2="914" y2="584" stroke="#c4cde0" stroke-width="4" stroke-dasharray="6 8"/><text id="d3t" x="924" y="574" style="font-size:20px;fill:#d0d8e8">no bend</text>
+ <line id="g1" x1="255" y1="300" x2="730" y2="505" stroke="#ffd23f" stroke-width="7"/>
+ <line id="g2" x1="730" y1="505" x2="868" y2="650" stroke="#ffd23f" stroke-width="7"/>
+ <text id="m1" x="780" y="330" style="font-size:28px">Light slows down in water</text>
+ <text id="m2" x="780" y="372" style="font-size:28px;fill:#ffd23f">so the beam bends: refraction</text>
+</g>
+
+<!-- SCENE 4: cart model -->
+<g id="s4" class="sc">
+ <rect width="640" height="720" fill="#3b5a94"/><rect x="640" width="640" height="720" fill="#6b4423"/>
+ <text x="40" y="80">Smooth floor: fast</text><text x="680" y="80">Thick mud: slow</text>
+ <text id="cw" x="660" y="360" style="font-size:24px;fill:#ffd23f">the wheel in mud slows first</text>
+ <text x="640" y="690" text-anchor="middle" style="font-size:26px">A simple model: light is not a cart</text>
+ <g id="cart"><rect x="-45" y="-28" width="90" height="56" rx="8" fill="#ffd23f"/><rect x="-38" y="-34" width="22" height="10" fill="#222"/><rect x="16" y="-34" width="22" height="10" fill="#222"/><rect x="-38" y="24" width="22" height="10" fill="#222"/><rect x="16" y="24" width="22" height="10" fill="#222"/><path d="M45 -12L64 0L45 12z" fill="#fff"/></g>
+</g>
+
+<!-- SCENE 5: why the straw looks bent -->
+<g id="s5" class="sc">
+ <rect x="420" y="470" width="560" height="220" fill="#3aa0ff" fill-opacity=".45"/>
+ <path d="M420 400V690H980V400" fill="none" stroke="#cfe9ff" stroke-width="6"/>
+ <text x="440" y="450" style="font-size:24px">air</text><text x="440" y="505" style="font-size:24px">water</text>
+ <g id="eye"><g transform="translate(1060 150)"><ellipse rx="44" ry="28" fill="#fff"/><circle cx="-12" cy="8" r="15" fill="#1b3a8a"/></g><text x="1060" y="215" text-anchor="middle" style="font-size:22px">eye</text></g>
+ <line id="st0" x1="710" y1="330" x2="674" y2="470" stroke="#ff5d73" stroke-width="10"/>
+ <line id="st1" x1="674" y1="470" x2="640" y2="600" stroke="#ff5d73" stroke-width="10" opacity=".35"/>
+ <text id="rt" x="625" y="618" text-anchor="end" style="font-size:22px">real tip</text>
+ <path id="ray5" class="lr" pathLength="1" d="M640 600L725 470L1060 150" fill="none" stroke="#ffd23f" stroke-width="6"/>
+ <g id="bk"><line x1="725" y1="470" x2="640" y2="551" stroke="#fff" stroke-width="4" stroke-dasharray="8 8"/><text x="940" y="262" style="font-size:22px">straight guess</text></g>
+ <g id="ap"><line x1="674" y1="470" x2="640" y2="551" stroke="#ff9db0" stroke-width="10"/><text x="625" y="556" text-anchor="end" style="font-size:22px;fill:#ff9db0">where it seems to be</text></g>
+ <text id="et" x="650" y="250" text-anchor="middle" style="font-size:26px;fill:#ffd23f">Eyes trace the ray straight back</text>
+</g>
+
+<!-- SCENE 6: lens + summary -->
+<g id="s6" class="sc">
+ <path d="M640 190Q700 330 640 470Q580 330 640 190z" fill="#9fe3ff" fill-opacity=".55" stroke="#cfe9ff" stroke-width="5"/>
+ <text x="640" y="165" text-anchor="middle">lens</text>
+ <g id="rays" fill="none" stroke="#ffd23f" stroke-width="5">
+  <path class="lr lr6" pathLength="1" d="M150 250H640L900 330"/><path class="lr lr6" pathLength="1" d="M150 290H640L900 330"/><path class="lr lr6" pathLength="1" d="M150 330H900"/><path class="lr lr6" pathLength="1" d="M150 370H640L900 330"/><path class="lr lr6" pathLength="1" d="M150 410H640L900 330"/>
+ </g>
+ <g id="fc"><circle cx="900" cy="330" r="12" fill="#fff"/><text x="920" y="380">focus</text></g>
+ <text x="150" y="215" style="font-size:24px">parallel rays</text>
+ <g id="chips"></g>
+</g>
+<g id="sum" class="sc"><text id="fin" x="640" y="120" text-anchor="middle" style="font-size:48px;fill:#ffd23f">Optics: the science of light</text><g id="cards"></g></g>
+</svg>
+<div id="sub" role="status" aria-live="polite"></div>
+<div id="bar">
+ <button id="pp" aria-label="Pause">⏸</button><button id="rp" aria-label="Replay">↺</button>
+ <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Progress">
+ <span id="tm">0:00</span>
+ <select id="sp" aria-label="Playback speed"><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select>
+ <button id="fs" aria-label="Fullscreen">⛶</button><span id="note"></span>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(function(){
+if(!window.gsap){document.getElementById("sub").textContent="GSAP could not load. Check your internet connection and reload.";return;}
+const $=s=>document.querySelector(s),D=120,NS="http://www.w3.org/2000/svg";
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Narration cues: [start, end, text]. Subtitles and speech use the same text. */
+const cues=[
+[0,6,"Look at this straw in the glass. Why does it seem to bend?"],
+[6,12,"The straw is perfectly straight. Light is playing a trick on our eyes!"],
+[12,17,"To solve the mystery, let’s follow a beam of light."],
+[17,23,"Light travels in straight lines. Watch this beam from Lumi’s flashlight."],
+[23,30,"When it meets a mirror, it bounces off. The angle in equals the angle out."],
+[30,34,"This bouncing is called reflection."],
+[34,38,"Now let’s aim the beam into water."],
+[38,46,"Light slows down in water, so its path bends at the surface. This bending is called refraction."],
+[46,52,"The beam bends toward the dashed line that stands straight up from the surface."],
+[52,60,"Think of a cart rolling from smooth floor into mud. One wheel slows first, so the cart turns."],
+[60,66,"Light is not a cart, but a change in speed makes it turn too."],
+[66,73,"Back to our straw. Light from under the water bends as it leaves the glass."],
+[73,82,"Our eyes assume light travels straight, so we trace it back and see the straw in the wrong place."],
+[82,87,"That’s why it looks bent, even though the straw never changed."],
+[87,96,"Glass can bend light on purpose. A magnifying lens bends parallel rays toward one point, called the focus."],
+[96,101,"Lenses like this help in glasses, cameras, and microscopes."],
+[101,107,"Your eyes use a lens as well, to focus light so you can see."],
+[107,114,"Remember: light travels straight, reflects off mirrors, refracts in water, and lenses focus it."],
+[114,120,"That’s optics. Keep looking closely!"]];
+
+/* Build small repeated pieces */
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const dust=$("#dust");
+for(let i=0;i<18;i++){const c=mk("circle",{cx:Math.random()*1280,cy:Math.random()*500,r:1.5+Math.random()*2.5,fill:"#cfe9ff",opacity:.35},dust);
+ if(!RM)gsap.to(c,{y:"+="+(15+Math.random()*25),opacity:.1,duration:2+Math.random()*3,repeat:-1,yoyo:true,ease:"sine.inOut"});}
+[["glasses",150,150],["cameras",330,170],["microscopes",530,220],["your eyes",770,180]].forEach(([t,x,w],i)=>{
+ const g=mk("g",{class:"chip"},$("#chips"));mk("rect",{x,y:560,width:w,height:56,rx:28,fill:"#22355c",stroke:"#9fe3ff","stroke-width":3},g);
+ const tx=mk("text",{x:x+w/2,y:597,"text-anchor":"middle"},g);tx.textContent=t;});
+[["Straight","light travels in lines","M30 150L225 80M225 80l-22 2M225 80l-12 18"],
+ ["Reflect","bounces off mirrors","M30 70L135 150L240 70M60 150H210"],
+ ["Refract","bends in water","M30 60L120 130L160 195M30 130H240"],
+ ["Focus","lenses join rays","M30 70H110L220 125M30 125H220M30 180H110L220 125M110 60Q135 125 110 190"]].forEach(([h,s,d],i)=>{
+ const g=mk("g",{class:"card",transform:"translate("+(55+i*300)+" 200)"},$("#cards"));
+ mk("rect",{width:270,height:330,rx:18,fill:"#16294f",stroke:"#9fe3ff","stroke-width":3},g);
+ mk("path",{d,fill:"none",stroke:"#ffd23f","stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round"},g);
+ const a=mk("text",{x:135,y:255,"text-anchor":"middle"},g);a.textContent=h;
+ const b=mk("text",{x:135,y:295,"text-anchor":"middle",style:"font-size:20px;font-weight:600"},g);b.textContent=s;});
+
+/* MASTER TIMELINE (every tween uses an absolute start time) */
+const tl=gsap.timeline({paused:true});
+const show=(id,a,b)=>{tl.to(id,{opacity:1,duration:.6},a);if(b)tl.to(id,{opacity:0,duration:.6},b-.6)};
+const draw=(id,a,d,fx,fy)=>tl.from(id,{attr:{x2:fx,y2:fy},duration:d,ease:"none"},a);
+const fade=(id,a,d=.5)=>tl.from(id,{opacity:0,duration:d},a);
+const sweep=(sel,a,d,st=0)=>tl.fromTo(sel,{strokeDashoffset:1},{strokeDashoffset:0,duration:d,ease:"none",stagger:st},a);
+
+show("#world",0,52);
+/* S1 */
+show("#s1",0,17);
+tl.from("#q",{scale:0,svgOrigin:"300 300",duration:.7,ease:"back.out(2)"},1).to("#q",{opacity:0,duration:.4},6.3);
+fade("#t2",2);tl.to("#t2",{opacity:0,duration:.4},6.3);
+tl.to("#straw",{y:-190,duration:1.3,ease:"power2.inOut"},6.5).to("#sl",{attr:{x2:775,y2:466},duration:.6},7.3);
+tl.fromTo("#t1",{opacity:0},{opacity:1,duration:.5},8).to("#t1",{opacity:0,duration:.4},10.6);
+tl.to("#straw",{y:0,duration:1.3,ease:"power2.inOut"},10.8).to("#sl",{attr:{x2:752,y2:440},duration:.5},11.8);
+tl.to("#t2",{opacity:1,duration:.5},12.2);fade("#t3",13.5);
+/* S2 */
+tl.to("#arm",{attr:{x2:229,y2:292},duration:.8},17).to("#fl",{opacity:1,duration:.5},17.2);
+show("#s2",17,34);
+draw("#r1",18.5,2,255,300);draw("#r2",23.3,2,730,505);
+fade("#nrm",25.5);fade("#a1",26.5);fade("#l1",26.5);fade("#a2",27.2);fade("#l2",27.2);fade("#l3",28.2);fade("#l4",30.3);
+/* S3 */
+show("#s3",34,52);
+draw("#g1",34.8,1.8,255,300);fade("#n3",36);fade("#n3t",36);
+draw("#g2",38.8,1.8,730,505);fade("#m1",39);fade("#m2",42);fade("#d3",43.5);fade("#d3t",43.5);
+tl.fromTo("#n3",{opacity:0},{opacity:1,duration:.4},46.2);
+/* S4: cart (floor angle 25° → 15° after entering mud) */
+gsap.set("#cart",{x:200,y:260,rotation:25});
+show("#s4",52,66);
+tl.to("#cart",{x:560,y:428,duration:4,ease:"none"},53)
+  .to("#cart",{x:650,y:457,rotation:15,duration:1.6,ease:"none"},57)
+  .to("#cart",{x:900,y:524,duration:3,ease:"none"},58.6);
+fade("#cw",57.2);
+/* S5 */
+show("#s5",66,87);
+fade("#eye",66.6);fade("#st1",67);fade("#rt",67);sweep("#ray5",67.4,3.6);
+fade("#bk",74);fade("#et",74.4);fade("#ap",77);
+/* S6 lens and summary */
+show("#s6",87,107);
+sweep(".lr6",88,3.2,.2);fade("#fc",91.5);
+tl.from(".chip",{opacity:0,y:20,stagger:1.4,duration:.5},96.5);
+tl.to("#sum",{opacity:1,duration:.6},107).from(".card",{y:40,opacity:0,stagger:.5,duration:.6},107.4)
+  .from("#fin",{opacity:0,duration:.6},114);
+tl.to({},{duration:.01},D-.01);
+
+/* Ambient life: blinking */
+if(!RM)gsap.to(".eye",{scaleY:.1,svgOrigin:"150 354",duration:.09,repeat:-1,yoyo:true,repeatDelay:3});
+
+/* NARRATION + SUBTITLES */
+const syn=window.speechSynthesis;let voice,spoke=false,cur=-1,scrub=false;
+const sub=$("#sub");
+if(!syn)$("#note").textContent="Narration unavailable here; subtitles on.";
+function pick(){if(!syn)return;const v=syn.getVoices().filter(x=>/^en/i.test(x.lang));
+ voice=v.find(x=>/natural|online|google|samantha|aria|jenny/i.test(x.name))||v.find(x=>x.default)||v[0];}
+if(syn){pick();syn.onvoiceschanged=pick;}
+function say(i){if(!syn||i<0)return;syn.cancel();const u=new SpeechSynthesisUtterance(cues[i][2]);
+ u.lang="en-US";if(voice)u.voice=voice;u.rate=Math.min(1.6,.95*tl.timeScale());u.onstart=()=>{spoke=true};syn.speak(u);}
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+tl.eventCallback("onUpdate",()=>{
+ const t=tl.time();let i=-1;for(let k=0;k<cues.length;k++)if(t>=cues[k][0])i=k;
+ sub.textContent=(i>=0&&t<cues[i][1]-.2)?cues[i][2]:"";
+ if(i!==cur){cur=i;if(!tl.paused()&&!scrub)say(i);}
+ if(!scrub)$("#seek").value=t/D*1000;$("#tm").textContent=fmt(t)+" / 2:00";});
+tl.eventCallback("onComplete",()=>{$("#pp").textContent="▶";$("#pp").setAttribute("aria-label","Play")});
+/* Browsers may block speech until a gesture: retry once on first click, tap or key */
+const unlock=()=>{if(!spoke&&!tl.paused())say(cur);document.removeEventListener("pointerdown",unlock);document.removeEventListener("keydown",unlock)};
+document.addEventListener("pointerdown",unlock);document.addEventListener("keydown",unlock);
+
+/* CONTROLS */
+const setPP=p=>{$("#pp").textContent=p?"▶":"⏸";$("#pp").setAttribute("aria-label",p?"Play":"Pause")};
+$("#pp").onclick=()=>{if(tl.progress()===1){cur=-1;tl.restart();setPP(false);return}
+ if(tl.paused()){tl.play();syn&&syn.resume();setPP(false)}else{tl.pause();syn&&syn.pause();setPP(true)}};
+$("#rp").onclick=()=>{cur=-1;syn&&syn.cancel();tl.restart();setPP(false)};
+$("#seek").oninput=e=>{scrub=true;syn&&syn.cancel();tl.time(e.target.value/1000*D)};
+$("#seek").onchange=()=>{scrub=false;if(!tl.paused())say(cur)};
+$("#sp").onchange=e=>{tl.timeScale(+e.target.value);if(!tl.paused())say(cur)};
+$("#fs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+addEventListener("keydown",e=>{if(e.code==="Space"&&e.target===document.body){e.preventDefault();$("#pp").click()}});
+tl.play();
+})();
+</script></body></html>

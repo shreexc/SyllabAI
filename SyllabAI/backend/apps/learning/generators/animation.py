@@ -85,7 +85,45 @@ Begin production."""
 
 
 class AnimationGenerator(BasePreparationGenerator):
+    LOCAL_ANIMATION_FILES = {
+        "optics": "optics",
+        "organic chemistry": "organic_chemistry",
+        "organic_chemistry": "organic_chemistry",
+    }
+
+    @classmethod
+    def local_animation_key(cls, resource: LearningResource) -> str | None:
+        title = re.sub(r"\.[^.]+$", "", resource.title).strip().casefold()
+        normalized = re.sub(r"[^a-z0-9]+", " ", title).strip()
+        compact = normalized.replace(" ", "_")
+        return cls.LOCAL_ANIMATION_FILES.get(normalized) or cls.LOCAL_ANIMATION_FILES.get(compact)
+
     def generate(self, resource: LearningResource, options: Mapping[str, object]) -> dict:
+        local_animation = self.local_animation_key(resource)
+        if local_animation:
+            duration = int(options.get("duration", 90))
+            return self.validate_result({
+                "title": resource.title,
+                "duration": duration,
+                "style": options.get("style", "educational"),
+                "difficulty": options.get("difficulty", "beginner"),
+                "language": options.get("language", "en"),
+                "animation_type": options.get("animation_type", "concept_explanation"),
+                "status": "storyboard_ready",
+                "rendered_video": True,
+                "local_html_url": f"/animations/{local_animation}.html",
+                "local_animation": local_animation,
+                "scenes": [{
+                    "type": "concept_explanation",
+                    "duration": duration,
+                    "narration": f"Prebuilt educational animation for {resource.title}.",
+                    "visual": "title_card",
+                    "source_chunk": 0,
+                }],
+                "renderer": "prebuilt-html-player-1",
+                "grounding": "Prebuilt HTML animation selected from the uploaded PDF title.",
+            })
+
         text = self.require_source_text(resource)
         if settings.ASSISTANT_LLM_API_KEY and settings.ASSISTANT_LLM_MODEL:
             try:

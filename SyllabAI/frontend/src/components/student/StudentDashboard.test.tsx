@@ -83,7 +83,7 @@ describe("StudentDashboard", () => {
     expect(stats.textContent).toContain("4");
     expect(stats.textContent).toContain("3");
     const resumeLink = screen.getByRole("link", { name: /Cell Transport/ });
-    expect(resumeLink.getAttribute("href")).toBe("/preparations/animation-1");
+    expect(resumeLink.getAttribute("href")).toBe("/student/animations/animation-1");
   });
 
   it("shows the empty state when there are no recent study sessions", async () => {

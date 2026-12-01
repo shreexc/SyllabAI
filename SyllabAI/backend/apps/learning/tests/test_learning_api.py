@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from apps.learning.models import AssistantConversation, AssistantMessage, LearningChunk, LearningResource, PreparationRequest
+from apps.learning.models import AssistantConversation, AssistantMessage, Classroom, LearningChunk, LearningResource, PreparationRequest
 from apps.learning.services.extraction import process_resource
 from apps.learning.services.preparation import create_preparation, process_preparation
 
@@ -51,6 +51,37 @@ class LearningApiTests(TestCase):
             pass
         resource.refresh_from_db()
         return resource
+
+    def test_teacher_can_create_list_and_student_can_join_classroom(self):
+        created = self.authenticated_post("/api/v1/learning/teacher/classrooms/", {
+            "name": "Grade 8 Biology",
+            "subject": "Biology",
+        })
+        self.assertEqual(created.status_code, 201)
+        classroom = created.data["data"]["classroom"]
+        self.assertEqual(classroom["name"], "Grade 8 Biology")
+        self.assertEqual(len(classroom["class_code"]), 6)
+
+        teacher_list = self.client.get("/api/v1/learning/teacher/classrooms/")
+        self.assertEqual(teacher_list.status_code, 200)
+        self.assertEqual(len(teacher_list.data["data"]["results"]), 1)
+
+        self.client.force_authenticate(self.student)
+        joined = self.authenticated_post("/api/v1/learning/student/classrooms/join/", {
+            "class_code": classroom["class_code"],
+        })
+        self.assertEqual(joined.status_code, 200)
+        self.assertEqual(joined.data["data"]["classroom"]["student_count"], 1)
+
+        student_list = self.client.get("/api/v1/learning/student/classrooms/")
+        self.assertEqual(student_list.status_code, 200)
+        self.assertEqual(len(student_list.data["data"]["results"]), 1)
+
+        self.assertEqual(self.client.post("/api/v1/learning/teacher/classrooms/", {
+            "name": "Wrong role",
+            "subject": "Science",
+        }, format="json").status_code, 403)
+        self.assertTrue(Classroom.objects.filter(id=classroom["id"]).exists())
 
     def test_upload_requires_authentication(self):
         self.client.force_authenticate(user=None)

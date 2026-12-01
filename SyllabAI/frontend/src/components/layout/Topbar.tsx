@@ -31,7 +31,7 @@ export function Topbar({ role, onOpenMobileMenu }: TopbarProps) {
     : "S";
 
   return (
-    <header className="flex h-[76px] items-center justify-between rounded-[15px] bg-white px-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)] font-ui">
+    <header className="flex h-[76px] items-center justify-between rounded-[15px] px-7 font-ui shadow-[0_2px_10px_rgba(0,0,0,0.02)]" style={{ backgroundColor: "var(--color-surface)" }}>
       {/* Mobile Hamburger Menu Toggle */}
       <div className="flex items-center gap-3">
         <button

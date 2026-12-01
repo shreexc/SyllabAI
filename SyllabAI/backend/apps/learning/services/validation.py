@@ -65,6 +65,10 @@ def validate_preparation_output(kind: str, result: dict, resource: LearningResou
         if not (isinstance(result.get("svg"), str) or result.get("image_mode") in {"source_image", "extracted_image"}):
             raise ValueError("Image output did not contain a supported image asset.")
     elif kind == PreparationRequest.PreparationType.ANIMATION:
+        if isinstance(result.get("local_html_url"), str):
+            if not result["local_html_url"].startswith("/animations/") or not result["local_html_url"].endswith(".html"):
+                raise ValueError("Local animation output has an invalid player URL.")
+            return result
         scenes = result.get("scenes")
         duration = result.get("duration")
         if not isinstance(scenes, list) or not scenes or isinstance(duration, bool) or not isinstance(duration, int):

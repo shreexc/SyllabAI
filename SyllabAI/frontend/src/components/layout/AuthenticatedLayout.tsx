@@ -40,7 +40,7 @@ export function AuthenticatedLayout({ role, children }: AuthenticatedLayoutProps
   };
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F8F6FF]" role="status">
+      <main className="flex min-h-screen items-center justify-center" style={{ backgroundColor: "var(--color-background)" }} role="status">
         <div className="flex flex-col items-center gap-3">
           <div className="h-9 w-9 animate-spin rounded-full border-3 border-[#7665F5] border-t-transparent" />
           <p className="text-[15px] font-medium text-[#756A6A]">
@@ -53,7 +53,7 @@ export function AuthenticatedLayout({ role, children }: AuthenticatedLayoutProps
 
   if (!user || user.role !== role) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F8F6FF]" role="alert">
+      <main className="flex min-h-screen items-center justify-center" style={{ backgroundColor: "var(--color-background)" }} role="alert">
         <div className="flex flex-col items-center gap-4 rounded-[15px] bg-white p-8 shadow-sm">
           <p className="text-[15px] font-medium text-[#756A6A]">
             {error || "Please sign in to continue."}
@@ -73,8 +73,9 @@ export function AuthenticatedLayout({ role, children }: AuthenticatedLayoutProps
     <div
       className="min-h-screen w-full font-ui"
       style={{
-        backgroundColor: "#F8F6FF",
-        color: "#000000",
+        backgroundColor: "var(--color-background)",
+        color: "var(--color-text-primary)",
+        transition: "background-color 180ms ease, color 180ms ease",
       }}
     >
       <div className="mx-auto flex max-w-[1440px] gap-6 p-6 min-h-screen">

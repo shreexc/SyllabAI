@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Toaster } from "sonner";
+import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,10 +9,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var t=localStorage.getItem("syllabai-theme");document.documentElement.dataset.theme=t===\"dark\"?\"dark\":\"light\"}catch(e){document.documentElement.dataset.theme=\"light\"}}())',
+          }}
+        />
+      </head>
       <body>
-        {children}
-        <Toaster position="top-right" theme="light" richColors closeButton expand visibleToasts={4} duration={2500} />
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

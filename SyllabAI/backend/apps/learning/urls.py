@@ -38,11 +38,16 @@ from .views import (
     StudentAssistantHistoryView,
     TeacherAssistantChatView,
     TeacherAssistantHistoryView,
+    StudentClassroomCollectionView,
+    TeacherClassroomCollectionView,
 )
 
 app_name = "learning"
 
 urlpatterns = [
+    path("teacher/classrooms/", TeacherClassroomCollectionView.as_view(), name="teacher-classrooms"),
+    path("student/classrooms/", StudentClassroomCollectionView.as_view(), name="student-classrooms"),
+    path("student/classrooms/join/", StudentClassroomCollectionView.as_view(), name="student-classroom-join"),
     path("teacher/chat/", TeacherAssistantChatView.as_view(), name="teacher-assistant-chat"),
     path("teacher/chat/history/", TeacherAssistantHistoryView.as_view(), name="teacher-assistant-history"),
     path("teacher/chat/history/<uuid:conversation_id>/", TeacherAssistantHistoryView.as_view(), name="teacher-assistant-history-detail"),

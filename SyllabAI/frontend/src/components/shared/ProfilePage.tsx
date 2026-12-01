@@ -4,6 +4,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { useTheme } from "@/components/shared/ThemeProvider";
 import { api, ApiRequestError } from "@/lib/api";
 import { getDashboard } from "@/lib/learning-api";
 import type { User, UserRole } from "@/types/auth";
@@ -14,6 +15,7 @@ interface ProfilePageProps {
 }
 
 export function ProfilePage({ role }: ProfilePageProps) {
+  const { theme, setTheme } = useTheme();
   const [user, setUser] = useState<User | null>(null);
   const [stats, setStats] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -242,6 +244,34 @@ export function ProfilePage({ role }: ProfilePageProps) {
             </span>
             <span className="account-progress-arrow" aria-hidden="true">→</span>
           </Link>
+        </div>
+      </section>
+
+      {/* Appearance Settings */}
+      <section className="account-preferences-card" aria-labelledby="appearance-heading">
+        <div className="account-section-heading">
+          <span>PERSONALIZATION</span>
+          <h2 id="appearance-heading">Appearance</h2>
+        </div>
+        <div className="account-preference-row">
+          <div>
+            <strong>Dark mode</strong>
+            <p>Use a comfortable low-light interface across SyllabAI.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={theme === "dark"}
+            aria-label="Enable dark mode"
+            className="theme-switch"
+            data-active={theme === "dark"}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            <span aria-hidden="true">
+              {theme === "dark" ? "Moon" : "Sun"}
+            </span>
+            <i aria-hidden="true" />
+          </button>
         </div>
       </section>
 

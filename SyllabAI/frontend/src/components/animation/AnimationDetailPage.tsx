@@ -19,8 +19,9 @@ interface AnimationDetailPageProps {
 }
 
 function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
+  const wholeSeconds = Math.floor(seconds);
+  const m = Math.floor(wholeSeconds / 60);
+  const s = wholeSeconds % 60;
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
@@ -36,7 +37,7 @@ export function AnimationDetailPage({ role, id }: AnimationDetailPageProps) {
   const [captionsEnabled, setCaptionsEnabled] = useState(true);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -126,27 +127,33 @@ export function AnimationDetailPage({ role, id }: AnimationDetailPageProps) {
     return Math.max(0, scenes.length - 1);
   }, [elapsedSeconds, scenes, totalDuration]);
 
-  // Playback timer loop
+  // Frame-synchronized playback with throttled React updates.
   useEffect(() => {
     if (!isPlaying || scenes.length === 0) {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current !== null) cancelAnimationFrame(timerRef.current);
       return;
     }
 
-    const intervalTime = 1000 / playbackSpeed;
-    timerRef.current = setInterval(() => {
-      setElapsedSeconds((prev) => {
-        const next = prev + 1;
-        if (next >= totalDuration) {
-          setIsPlaying(false);
-          return totalDuration;
-        }
-        return next;
-      });
-    }, intervalTime);
+    let lastRenderedTime = 0;
+    const startedAt = performance.now() - elapsedSeconds * 1000 / playbackSpeed;
 
+    const tick = (now: number) => {
+      const next = (now - startedAt) * playbackSpeed / 1000;
+      if (next >= totalDuration) {
+        setElapsedSeconds(totalDuration);
+        setIsPlaying(false);
+        return;
+      }
+      if (now - lastRenderedTime >= 50) {
+        setElapsedSeconds(next);
+        lastRenderedTime = now;
+      }
+      timerRef.current = requestAnimationFrame(tick);
+    };
+
+    timerRef.current = requestAnimationFrame(tick);
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current !== null) cancelAnimationFrame(timerRef.current);
     };
   }, [isPlaying, playbackSpeed, totalDuration, scenes.length]);
 
@@ -242,6 +249,37 @@ export function AnimationDetailPage({ role, id }: AnimationDetailPageProps) {
   };
 
   const title = result?.title || `${animationPrep.resource?.title || "Educational"} Animation`;
+  const localHtmlUrl = result?.local_html_url;
+
+  if (localHtmlUrl) {
+    return (
+      <div className="animation-detail-page animation-detail-page--local">
+        <PageHeader
+          eyebrow="ANIMATED VISUAL EXPLANATION"
+          title={title}
+          description="Interactive HTML animation from the uploaded course material."
+          backHref={`/${role}/animations`}
+          backLabel="All Animations"
+          actionHref={`/${role}/prepare?type=animation`}
+          actionLabel="＋ Create New Animation"
+        >
+          <DifficultyBadge difficulty={result?.difficulty || "beginner"} />
+        </PageHeader>
+        <section
+          className="local-animation-player"
+          aria-label={`${title} animated player`}
+          style={{ width: "100%", height: "min(72vh, 720px)", minHeight: "480px", overflow: "hidden", borderRadius: "16px", background: "#09111f", boxShadow: "0 16px 40px rgba(15, 23, 42, .18)" }}
+        >
+          <iframe
+            src={localHtmlUrl}
+            title={title}
+            style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+            allow="fullscreen"
+          />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="animation-detail-page">
@@ -301,6 +339,7 @@ export function AnimationDetailPage({ role, id }: AnimationDetailPageProps) {
           {/* Central Animated Visual Canvas */}
           <div style={{ textAlign: "center", margin: "24px 0", padding: "16px" }}>
             <div
+              key={currentSceneIndex}
               style={{
                 display: "inline-block",
                 padding: "24px 32px",
@@ -309,7 +348,8 @@ export function AnimationDetailPage({ role, id }: AnimationDetailPageProps) {
                 border: "1px solid rgba(255, 255, 255, 0.1)",
                 backdropFilter: "blur(6px)",
                 maxWidth: "680px",
-                transition: "all .3s ease",
+                animation: "scene-enter 180ms cubic-bezier(.2,.8,.2,1) both",
+                willChange: "transform, opacity",
               }}
             >
               <div style={{ fontSize: "36px", marginBottom: "12px" }}>

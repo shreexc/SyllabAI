@@ -13,7 +13,7 @@ export function useCurrentUser() {
     setLoading(true);
     setError(null);
     try {
-      setUser(await currentUser());
+      setUser(await currentUser(true));
     } catch (caught) {
       setUser(null);
       setError(caught instanceof Error ? caught.message : "Could not load your account.");

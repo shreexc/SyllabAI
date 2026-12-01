@@ -199,6 +199,18 @@ class AssistantEmbeddingTests(SimpleTestCase):
                 {"count": 1, "difficulty": "medium", "question_types": ["mcq"]},
             )
 
+    def test_prebuilt_animation_matches_pdf_title_without_llm_generation(self):
+        optics = SimpleNamespace(title="Optics.pdf", resource_version=1, chunks=FakeChunks([]))
+        organic = SimpleNamespace(title="Organic Chemistry", resource_version=1, chunks=FakeChunks([]))
+
+        optics_result = AnimationGenerator().generate(optics, {"duration": 90})
+        organic_result = AnimationGenerator().generate(organic, {"duration": 90})
+
+        self.assertEqual(optics_result["local_animation"], "optics")
+        self.assertEqual(optics_result["local_html_url"], "/animations/optics.html")
+        self.assertEqual(organic_result["local_animation"], "organic_chemistry")
+        self.assertEqual(organic_result["local_html_url"], "/animations/organic_chemistry.html")
+
     @override_settings(ASSISTANT_LLM_API_KEY="test-key", ASSISTANT_LLM_MODEL="test-model")
     @patch("apps.learning.generators.animation.generate_json")
     def test_llm_storyboard_maps_to_existing_player_schema(self, generate_json):

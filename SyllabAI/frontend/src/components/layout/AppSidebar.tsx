@@ -169,10 +169,10 @@ export function AppSidebar({ role, onSignOut, isOpen = false, onClose }: AppSide
         />
       )}
       <aside
-        className={`flex w-[290px] flex-shrink-0 flex-col rounded-[15px] bg-white p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-transform ${
+        className={`flex w-[290px] flex-shrink-0 flex-col rounded-[15px] p-7 shadow-[0_2px_10px_rgba(0,0,0,0.02)] transition-transform ${
           isOpen ? "fixed inset-y-4 left-4 z-50" : "hidden md:flex"
         }`}
-        style={{ minHeight: "calc(100vh - 48px)" }}
+        style={{ minHeight: "calc(100vh - 48px)", backgroundColor: "var(--color-surface)" }}
         aria-label={`${role === "teacher" ? "Teacher" : "Student"} navigation`}
       >
         {/* Brand Logo & Name */}

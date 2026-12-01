@@ -2,6 +2,7 @@ import { API_URL } from "@/lib/constants";
 import type { ApiEnvelope, ApiError } from "@/types/auth";
 
 let csrfToken: string | null = null;
+const getRequests = new Map<string, Promise<unknown>>();
 
 export class ApiRequestError extends Error {
   constructor(
@@ -58,7 +59,15 @@ async function perform<T>(path: string, init: RequestInit, retry: boolean): Prom
 }
 
 export const api = {
-  get: <T>(path: string) => perform<T>(path, { method: "GET" }, true),
+  get: <T>(path: string) => {
+    const existing = getRequests.get(path) as Promise<T> | undefined;
+    if (existing) return existing;
+    const request = perform<T>(path, { method: "GET" }, true).finally(() => {
+      getRequests.delete(path);
+    });
+    getRequests.set(path, request);
+    return request;
+  },
   post: <T>(path: string, data?: unknown) => perform<T>(path, { method: "POST", body: JSON.stringify(data ?? {}) }, false),
   patch: <T>(path: string, data: unknown) => perform<T>(path, { method: "PATCH", body: JSON.stringify(data) }, true),
   delete: <T>(path: string) => perform<T>(path, { method: "DELETE" }, true),

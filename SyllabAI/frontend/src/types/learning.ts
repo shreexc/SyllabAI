@@ -190,6 +190,8 @@ export interface AnimationContent {
   scenes: AnimationScene[];
   grounding?: string;
   image_url?: string;
+  local_html_url?: string;
+  local_animation?: "optics" | "organic_chemistry";
 }
 
 export interface DashboardSummary {

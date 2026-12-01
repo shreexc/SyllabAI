@@ -1,3 +1,5 @@
+import secrets
+import string
 from uuid import UUID
 
 from django.db import transaction
@@ -16,14 +18,31 @@ from apps.accounts.csrf import enforce_csrf
 from apps.accounts.permissions import IsStudent, IsTeacher
 from apps.accounts.serializers import EmptySerializer
 from apps.common.utils import success_response
-from .models import AssistantConversation, AssistantMessage, LearningResource, PreparationRequest
+from .models import AssistantConversation, AssistantMessage, Classroom, LearningResource, PreparationRequest
 from .permissions import IsLearningUser
 from .selectors import get_owned_preparation, get_owned_resource
-from .serializers import AssistantMessageCreateSerializer, LearningResourceSerializer, PreparationCreateSerializer, PreparationRequestSerializer, UploadSerializer
+from .serializers import (
+    AssistantMessageCreateSerializer,
+    ClassroomCreateSerializer,
+    ClassroomJoinSerializer,
+    ClassroomSerializer,
+    LearningResourceSerializer,
+    PreparationCreateSerializer,
+    PreparationRequestSerializer,
+    UploadSerializer,
+)
 from .services.assistant import generate_reply, retrieve_relevant_chunks
 from .services.preparation import create_preparation
 from .services.search import search_resources
 from .tasks import enqueue_preparation, enqueue_resource
+
+
+def generate_class_code() -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    while True:
+        code = "".join(secrets.choice(alphabet) for _ in range(6))
+        if not Classroom.objects.filter(class_code=code).exists():
+            return code
 
 
 class LearningView(APIView):
@@ -37,6 +56,45 @@ class LearningView(APIView):
         elif self.required_role == "student":
             permissions.append(IsStudent())
         return permissions
+
+
+class TeacherClassroomCollectionView(LearningView):
+    required_role = "teacher"
+
+    def get(self, request):
+        classrooms = Classroom.objects.filter(teacher=request.user).prefetch_related("students")
+        return success_response("Classrooms loaded.", {"results": ClassroomSerializer(classrooms, many=True, context={"request": request}).data})
+
+    def post(self, request):
+        enforce_csrf(request)
+        serializer = ClassroomCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        classroom = Classroom.objects.create(
+            teacher=request.user,
+            name=serializer.validated_data["name"],
+            subject=serializer.validated_data["subject"],
+            class_code=generate_class_code(),
+        )
+        return success_response("Class created.", {"classroom": ClassroomSerializer(classroom, context={"request": request}).data}, status.HTTP_201_CREATED)
+
+
+class StudentClassroomCollectionView(LearningView):
+    required_role = "student"
+
+    def get(self, request):
+        classrooms = Classroom.objects.filter(students=request.user).select_related("teacher")
+        return success_response("Classrooms loaded.", {"results": ClassroomSerializer(classrooms, many=True, context={"request": request}).data})
+
+    def post(self, request):
+        enforce_csrf(request)
+        serializer = ClassroomJoinSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        code = serializer.validated_data["class_code"].upper()
+        classroom = Classroom.objects.select_related("teacher").filter(class_code=code).first()
+        if classroom is None:
+            raise NotFound("No class was found with that class code.")
+        classroom.students.add(request.user)
+        return success_response("Class joined.", {"classroom": ClassroomSerializer(classroom, context={"request": request}).data})
 
 
 class AssistantChatView(LearningView):
