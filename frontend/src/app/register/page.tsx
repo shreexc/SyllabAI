@@ -50,7 +50,7 @@ export default function RegisterPage() {
           </Link>
         </nav>
       </section>
-
+      
       <footer className="get-started-footer">SyllabAI by Syllabi</footer>
     </main>
   );
