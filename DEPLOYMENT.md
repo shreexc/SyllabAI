@@ -12,7 +12,7 @@ The Next.js frontend is deployed to Vercel. Django, PostgreSQL, private uploaded
 ## 1. Deploy the backend on Render
 
 1. In Render, choose **New → Blueprint** and connect the GitHub repository containing this file.
-2. Set the Blueprint file path to `SyllabAI/render.yaml` (the app is in the repository's `SyllabAI/` subdirectory). Review the resources and costs before applying it. It creates:
+2. Use the root-level `render.yaml` Blueprint. Review the resources and costs before applying it. It creates:
    - `syllabai-api`: Django web service, with a persistent disk for private user uploads.
    - `syllabai-clamav`: private ClamAV scanner service.
    - `syllabai-db`: managed PostgreSQL database.
@@ -27,7 +27,7 @@ The Render service uses `config.settings.production`, applies database migration
 
 ## 2. Deploy the frontend on Vercel
 
-1. In Vercel, choose **Add New → Project**, import the same GitHub repository, and set **Root Directory** to `SyllabAI/frontend`.
+1. In Vercel, choose **Add New → Project**, import the same GitHub repository, and set **Root Directory** to `frontend`.
 2. Use the Next.js framework preset and default install/build settings (`npm install` / `npm run build`). Do not set a static output directory.
 3. In the Vercel project's **Settings → Environment Variables**, add:
    - Name: `NEXT_PUBLIC_API_URL`

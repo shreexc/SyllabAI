@@ -4,15 +4,15 @@ services:
     name: syllabai-clamav
     region: oregon
     plan: 1c-2g
-    dockerfilePath: ./SyllabAI/backend/Dockerfile.clamav
-    dockerContext: ./SyllabAI/backend
+    dockerfilePath: ./backend/Dockerfile.clamav
+    dockerContext: ./backend
 
   - type: web
     runtime: python
     name: syllabai-api
     region: oregon
     plan: 1c-2g
-    rootDir: SyllabAI/backend
+    rootDir: backend
     buildCommand: pip install -r requirements/production.txt && python manage.py collectstatic --noinput
     preDeployCommand: python manage.py migrate
     startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
