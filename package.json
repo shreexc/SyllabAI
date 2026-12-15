@@ -1,0 +1,7 @@
+{
+  "name": "syllabai",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  }
+}

@@ -1,0 +1,62 @@
+services:
+  - type: pserv
+    runtime: docker
+    name: syllabai-clamav
+    region: oregon
+    plan: 1c-2g
+    dockerfilePath: ./SyllabAI/backend/Dockerfile.clamav
+    dockerContext: ./SyllabAI/backend
+
+  - type: web
+    runtime: python
+    name: syllabai-api
+    region: oregon
+    plan: 1c-2g
+    rootDir: SyllabAI/backend
+    buildCommand: pip install -r requirements/production.txt && python manage.py collectstatic --noinput
+    preDeployCommand: python manage.py migrate
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /
+    disk:
+      name: syllabai-private-media
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: syllabai-db
+          property: connectionString
+      - key: ALLOWED_HOSTS
+        value: localhost
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: PRIVATE_MEDIA_ROOT
+        value: /var/data/private_media
+      - key: LEARNING_MALWARE_SCANNER
+        value: apps.learning.services.scanning.clamd_scan
+      - key: CLAMAV_HOST
+        fromService:
+          type: pserv
+          name: syllabai-clamav
+          property: host
+      - key: CLAMAV_PORT
+        value: "3310"
+      - key: DEBUG
+        value: "False"
+      - key: LEARNING_TASKS_EAGER
+        value: "True"
+
+databases:
+  - name: syllabai-db
+    region: oregon
+    plan: 0.5c-1g
+    databaseName: syllabai
+    user: syllabai
+    diskSizeGB: 10
+    ipAllowList: []

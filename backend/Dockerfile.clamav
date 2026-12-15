@@ -1,0 +1,16 @@
+FROM debian:bookworm-slim
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends clamav-daemon clamav-freshclam \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /run/clamav /var/lib/clamav \
+    && chown -R clamav:clamav /run/clamav /var/lib/clamav
+
+COPY deploy/clamd.conf /etc/clamav/clamd.conf
+COPY deploy/freshclam.conf /etc/clamav/freshclam.conf
+COPY deploy/clamav-entrypoint.sh /usr/local/bin/clamav-entrypoint
+
+RUN chmod 755 /usr/local/bin/clamav-entrypoint
+
+EXPOSE 3310
+ENTRYPOINT ["/usr/local/bin/clamav-entrypoint"]
