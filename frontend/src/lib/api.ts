@@ -30,7 +30,7 @@ async function getCsrfToken(): Promise<string> {
   return csrfToken;
 }
 
-async function perform<T>(path: string, init: RequestInit, retry: boolean): Promise<T> {
+async function perform<T>(path: string, init: RequestInit, retry: boolean, csrfRetried = false): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
   const isMultipart = typeof FormData !== "undefined" && init.body instanceof FormData;
@@ -38,6 +38,13 @@ async function perform<T>(path: string, init: RequestInit, retry: boolean): Prom
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) headers.set("X-CSRFToken", await getCsrfToken());
 
   const response = await fetch(`${API_URL}${path}`, { ...init, method, headers, credentials: "include", cache: "no-store" });
+  if (response.status === 403 && !csrfRetried && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const errorBody = (await response.clone().json().catch(() => ({}))) as Partial<ApiError>;
+    if (typeof errorBody.message === "string" && errorBody.message.includes("CSRF")) {
+      csrfToken = null;
+      return perform<T>(path, init, retry, true);
+    }
+  }
   const isCredentialSubmission = path.endsWith("/auth/teacher/login/")
     || path.endsWith("/auth/student/login/")
     || path.endsWith("/auth/teacher/register/")

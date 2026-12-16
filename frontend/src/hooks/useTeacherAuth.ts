@@ -39,7 +39,9 @@ export function useTeacherAuth() {
       router.refresh();
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Authentication failed.";
-      const isWrongRole = caught instanceof ApiRequestError && caught.status === 403;
+      const isWrongRole = caught instanceof ApiRequestError
+        && caught.status === 403
+        && caught.message.includes("registered as a");
 
       toast.error(message, {
         description: getApiErrorDescription(caught),

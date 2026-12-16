@@ -87,7 +87,11 @@ class CsrfTokenView(APIView):
     )
     @method_decorator(ensure_csrf_cookie)
     def get(self, request):
-        return success_response("CSRF token ready.", {"csrf_token": get_token(request)})
+        token = get_token(request)
+        # Re-issue the cookie with current production attributes even when an
+        # older SameSite=Lax cookie from a previous deployment is present.
+        request.META["CSRF_COOKIE_NEEDS_UPDATE"] = True
+        return success_response("CSRF token ready.", {"csrf_token": token})
 
 
 class RegistrationView(AuthThrottleMixin, APIView):
