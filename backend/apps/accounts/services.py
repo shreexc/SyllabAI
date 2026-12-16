@@ -1,9 +1,13 @@
 import hashlib
 import hmac
+import json
 import logging
 import secrets
 import smtplib
 from datetime import timedelta
+from email.utils import parseaddr
+from urllib import error as urlerror
+from urllib import request as urlrequest
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -23,8 +27,49 @@ logger = logging.getLogger(__name__)
 
 class EmailDeliveryError(APIException):
     status_code = 503
-    default_detail = "Email delivery is unavailable. Check the backend SMTP configuration and try again."
+    default_detail = "Email delivery is unavailable. Check the backend email configuration and try again."
     default_code = "email_delivery_unavailable"
+
+
+def _send_brevo_http(*, subject: str, text_message: str, html_message: str, to_email: str) -> int:
+    sender_name, sender_email = parseaddr(settings.DEFAULT_FROM_EMAIL)
+    payload = json.dumps({
+        "sender": {"email": sender_email or settings.DEFAULT_FROM_EMAIL, "name": sender_name or "SyllabAI"},
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "textContent": text_message,
+        "htmlContent": html_message,
+    }).encode("utf-8")
+    request = urlrequest.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        method="POST",
+        headers={
+            "accept": "application/json",
+            "content-type": "application/json",
+            "api-key": settings.BREVO_API_KEY,
+        },
+    )
+    with urlrequest.urlopen(request, timeout=settings.EMAIL_TIMEOUT) as response:
+        return 1 if 200 <= response.status < 300 else 0
+
+
+def _send_email_message(*, subject: str, text_message: str, html_message: str, to_email: str) -> int:
+    if settings.BREVO_API_KEY:
+        return _send_brevo_http(
+            subject=subject,
+            text_message=text_message,
+            html_message=html_message,
+            to_email=to_email,
+        )
+    message = EmailMultiAlternatives(
+        subject=subject,
+        body=text_message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[to_email],
+    )
+    message.attach_alternative(html_message, "text/html")
+    return message.send(fail_silently=False)
 
 
 def register_user(*, email: str, password: str, first_name: str, last_name: str, role: str):
@@ -60,7 +105,10 @@ def _otp_digest(user, purpose: str, code: str) -> str:
 
 
 def send_account_otp(user, purpose: str) -> None:
-    if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD or not settings.DEFAULT_FROM_EMAIL:
+    if settings.BREVO_API_KEY:
+        if not settings.DEFAULT_FROM_EMAIL:
+            raise EmailDeliveryError()
+    elif not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD or not settings.DEFAULT_FROM_EMAIL:
         raise EmailDeliveryError()
 
     code = f"{secrets.randbelow(1_000_000):06d}"
@@ -89,18 +137,16 @@ def send_account_otp(user, purpose: str) -> None:
 </html>
 """
     try:
-        message = EmailMultiAlternatives(
+        sent = _send_email_message(
             subject=subject,
-            body=text_message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[user.email],
+            text_message=text_message,
+            html_message=html_message,
+            to_email=user.email,
         )
-        message.attach_alternative(html_message, "text/html")
-        sent = message.send(fail_silently=False)
-    except (OSError, smtplib.SMTPException) as error:
+    except (OSError, smtplib.SMTPException, urlerror.HTTPError, urlerror.URLError) as error:
         otp.consumed_at = timezone.now()
         otp.save(update_fields=("consumed_at",))
-        logger.exception("SMTP delivery failed for account OTP")
+        logger.exception("Email delivery failed for account OTP")
         raise EmailDeliveryError() from error
 
     if sent != 1:

@@ -4,12 +4,23 @@ import { useCallback, useEffect, useState } from "react";
 import { currentUser } from "@/lib/auth";
 import type { User } from "@/types/auth";
 
+function hasSessionHint(): boolean {
+  if (typeof document === "undefined") return false;
+  return /(?:^|;\s*)user_role=(?:teacher|student)(?:;|$)/.test(document.cookie);
+}
+
 export function useCurrentUser() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const refreshUser = useCallback(async () => {
+    if (!hasSessionHint()) {
+      setUser(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -23,6 +34,10 @@ export function useCurrentUser() {
   }, []);
 
   useEffect(() => {
+    if (!hasSessionHint()) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     currentUser().then((current) => {
       if (active) setUser(current);

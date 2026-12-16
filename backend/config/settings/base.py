@@ -159,6 +159,7 @@ EMAIL_HOST_USER = os.environ.get("SMTP_USERNAME", "")
 EMAIL_HOST_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 EMAIL_TIMEOUT = int(os.environ.get("SMTP_TIMEOUT", "15"))
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 ACCOUNT_OTP_TTL_MINUTES = int(os.environ.get("ACCOUNT_OTP_TTL_MINUTES", "5"))
 
 LANGUAGE_CODE = "en-us"
