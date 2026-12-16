@@ -12,7 +12,6 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 
 from apps.common.utils import success_response
-from .authentication import CookieJWTAuthentication
 from .permissions import IsStudent, IsTeacher
 from .csrf import enforce_csrf
 from .models import AccountEmailOTP, User
@@ -130,7 +129,7 @@ class StudentRegistrationView(RegistrationView):
 
 class RoleLoginView(AuthThrottleMixin, APIView):
     permission_classes = [AllowAny]
-    authentication_classes = [CookieJWTAuthentication]
+    authentication_classes = []
     role = ""
 
     @extend_schema(

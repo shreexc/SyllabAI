@@ -117,10 +117,35 @@ JWT_ACCESS_COOKIE_PATH = "/"
 JWT_REFRESH_COOKIE_PATH = "/"
 JWT_COOKIE_DOMAIN = os.environ.get("JWT_COOKIE_DOMAIN") or None
 
-CORS_ALLOWED_ORIGINS = [origin.strip() for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()]
+def parse_origins(raw_value: str) -> list[str]:
+    """Normalize comma-separated browser origins from environment variables."""
+    origins = []
+    for value in raw_value.split(","):
+        origin = value.strip().rstrip("/")
+        if not origin:
+            continue
+        if "://" not in origin:
+            origin = f"https://{origin}"
+        if origin not in origins:
+            origins.append(origin)
+    return origins
+
+
+_frontend_origins = parse_origins(os.environ.get("FRONTEND_URL", ""))
+_configured_cors_origins = parse_origins(os.environ.get("CORS_ALLOWED_ORIGINS", ""))
+_configured_csrf_origins = parse_origins(os.environ.get("CSRF_TRUSTED_ORIGINS", ""))
+# The same browser origin list is used for CORS and CSRF trust so setting
+# either (or FRONTEND_URL) is sufficient and formatting differences such as a
+# trailing slash do not cause cross-origin login to fail.
+_combined_origins = list(dict.fromkeys([
+    *_frontend_origins,
+    *_configured_cors_origins,
+    *_configured_csrf_origins,
+]))
+CORS_ALLOWED_ORIGINS = _combined_origins
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = ["accept", "authorization", "content-type", "x-csrftoken", "x-requested-with"]
-CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
+CSRF_TRUSTED_ORIGINS = _combined_origins
 
 EMAIL_BACKEND = os.environ.get(
     "DJANGO_EMAIL_BACKEND",
