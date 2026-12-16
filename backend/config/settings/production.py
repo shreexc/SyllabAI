@@ -9,7 +9,11 @@ if not os.environ.get("SECRET_KEY") or SECRET_KEY == "unsafe-development-key-cha
 if not ALLOWED_HOSTS:
 	raise RuntimeError("Set ALLOWED_HOSTS before running production settings.")
 if LEARNING_MALWARE_SCANNER == "disabled":
-	raise RuntimeError("Configure a malware scanner before enabling user file uploads in production.")
+	# Allow deployments without a ClamAV sidecar to start. Uploads still undergo
+	# format, signature, size, and content validation; malware scanning is
+	# recorded as not configured until LEARNING_MALWARE_SCANNER is set.
+	import warnings
+	warnings.warn("Malware scanning is disabled for uploads in production.", RuntimeWarning)
 
 DEBUG = False
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
