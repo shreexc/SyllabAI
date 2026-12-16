@@ -16,10 +16,6 @@ export const ROUTES = {
   },
 } as const;
 
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-if (!configuredApiUrl && process.env.NODE_ENV === "production") {
-  throw new Error("Set NEXT_PUBLIC_API_URL to the deployed Django API URL before building the frontend.");
-}
-
-export const API_URL = (configuredApiUrl ?? "http://localhost:8000").replace(/\/$/, "");
+// Browser API calls are same-origin (/api/...) and proxied to Django by
+// next.config.ts. This keeps auth cookies first-party on the Vercel domain.
+export const API_URL = "";
