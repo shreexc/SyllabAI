@@ -41,10 +41,10 @@ The Render service uses `config.settings.production`, applies database migration
 
 1. Open the Render API root URL. It should return JSON with `"status":"ok"`.
 2. Open `https://<your-api-host>/api/docs/`; the API documentation should load over HTTPS.
-3. Open the Vercel website, register a test account, and sign in. Check Render logs if the browser reports a CORS, CSRF, email, or database error.
-4. If using a custom domain, test login and logout in a private browser window. The frontend and API should be HTTPS subdomains of the same registered domain.
-5. Test a small supported file upload and preparation. Uploaded files are private and stored on Render's persistent disk; keep backups of data you cannot afford to lose.
-6. To verify cross-origin browser login, request `/api/v1/auth/csrf/` from the deployed API and confirm the `csrftoken` response cookie includes `Secure; SameSite=None`. If it instead has `SameSite=Lax` or lacks `Secure`, the deployed service is not running production settings; redeploy the current Blueprint configuration.
+3. Open `https://<your-vercel-host>/api/v1/auth/csrf/`. It should return JSON without redirecting between slash and no-slash URLs. The response should set a `csrftoken` cookie with `Secure; SameSite=None`.
+4. Open the Vercel website, register a test account, and sign in. Check Render logs if the browser reports a CSRF, email, or database error.
+5. If using a custom domain, test login and logout in a private browser window. The frontend and API should be HTTPS subdomains of the same registered domain.
+6. Test a small supported file upload and preparation. Uploaded files are private and stored on Render's persistent disk; keep backups of data you cannot afford to lose.
 
 ## Keeping environment values private
 
